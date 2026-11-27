@@ -1,0 +1,1146 @@
+{
+  "title": "JalSuraksha Municipal Operations",
+  "name": "JalSuraksha Municipal Operations",
+  "image": null,
+  "mobileHide": false,
+  "mobileOrder": null,
+  "configuration": {
+    "entityAliases": {
+      "dc40fd42-45d0-4ca9-9104-2b196b8947e4": {
+        "id": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+        "alias": "JalSuraksha Nodes",
+        "filter": {
+          "resolveMultiple": true,
+          "deviceTypes": [
+            "JalSuraksha-ESP32-S3"
+          ],
+          "type": "deviceType"
+        }
+      },
+      "865d2950-9385-40c0-8397-9b934bf92ccc": {
+        "id": "865d2950-9385-40c0-8397-9b934bf92ccc",
+        "alias": "Selected Node",
+        "filter": {
+          "resolveMultiple": false,
+          "defaultStateEntity": {
+            "entityType": "DEVICE",
+            "id": "532cb3c0-e975-11f1-a149-ef0da579dd49"
+          },
+          "type": "stateEntity"
+        }
+      }
+    },
+    "filters": {},
+    "widgets": {
+      "b16bdcb9-7dca-43c1-b483-662c61131cef": {
+        "id": "b16bdcb9-7dca-43c1-b483-662c61131cef",
+        "type": "latest",
+        "typeFullFqn": "system.map",
+        "config": {
+          "title": "Node Map",
+          "showTitle": true,
+          "configMode": "basic",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "datasources": [],
+          "enableFullscreen": false,
+          "settings": {
+            "mapType": "geoMap",
+            "layers": [
+              {
+                "label": "{i18n:widgets.maps.layer.roadmap}",
+                "provider": "openfreemap",
+                "layerType": "bright"
+              },
+              {
+                "label": "{i18n:widgets.maps.layer.satellite}",
+                "provider": "openstreet",
+                "layerType": "Esri.WorldImagery"
+              },
+              {
+                "label": "{i18n:widgets.maps.layer.hybrid}",
+                "provider": "openstreet",
+                "layerType": "Esri.WorldImagery",
+                "referenceLayer": "openstreetmap_hybrid"
+              }
+            ],
+            "markers": [
+              {
+                "dsType": "entity",
+                "dsEntityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+                "xKey": {
+                  "name": "latitude",
+                  "type": "timeseries",
+                  "label": "latitude",
+                  "settings": {}
+                },
+                "yKey": {
+                  "name": "longitude",
+                  "type": "timeseries",
+                  "label": "longitude",
+                  "settings": {}
+                },
+                "markerType": "icon",
+                "markerIcon": {
+                  "icon": "place",
+                  "color": {
+                    "type": "function",
+                    "color": "#307FE5",
+                    "colorFunction": "if (data.active === false || data.active === 'false') return '#64748B'; var turb = data.turbidity_ntu !== undefined && data.turbidity_ntu !== null ? Number(data.turbidity_ntu) : 0; var ph = data.ph !== undefined && data.ph !== null ? Number(data.ph) : 7.0; var tds = data.tds_ppm !== undefined && data.tds_ppm !== null ? Number(data.tds_ppm) : 0; var flow = data.flow_lpm !== undefined && data.flow_lpm !== null ? Number(data.flow_lpm) : 10; if (turb > 200 || ph < 6.5 || ph > 8.5 || tds > 500) return '#EF4444'; if (turb > 50 || flow <= 0) return '#F59E0B'; return '#10B981';"
+                  }
+                },
+                "click": {
+                  "type": "openDashboardState",
+                  "targetDashboardStateId": "node_detail",
+                  "setEntityId": true,
+                  "openInSeparateDialog": false,
+                  "openInPopover": false
+                },
+                "label": {
+                  "show": false
+                },
+                "additionalDataKeys": [
+                  {
+                    "name": "active",
+                    "type": "attribute",
+                    "label": "active",
+                    "settings": {}
+                  },
+                  {
+                    "name": "ph",
+                    "type": "timeseries",
+                    "label": "ph",
+                    "settings": {}
+                  },
+                  {
+                    "name": "turbidity_ntu",
+                    "type": "timeseries",
+                    "label": "turbidity_ntu",
+                    "settings": {}
+                  },
+                  {
+                    "name": "tds_ppm",
+                    "type": "timeseries",
+                    "label": "tds_ppm",
+                    "settings": {}
+                  },
+                  {
+                    "name": "flow_lpm",
+                    "type": "timeseries",
+                    "label": "flow_lpm",
+                    "settings": {}
+                  }
+                ],
+                "tooltip": {
+                  "show": true,
+                  "type": "pattern",
+                  "pattern": "<b>${entityName}</b><br/>Status: ${active}<br/>pH: ${ph}<br/>Turbidity: ${turbidity_ntu} NTU<br/>TDS: ${tds_ppm} ppm",
+                  "trigger": "hover"
+                }
+              }
+            ],
+            "polygons": [],
+            "circles": [],
+            "mapActionButtons": [],
+            "fitMapBounds": true
+          },
+          "enableDataExport": false
+        },
+        "sizeX": 12,
+        "sizeY": 10
+      },
+      "49f52c42-4091-47d3-add9-e3462a135df4": {
+        "id": "49f52c42-4091-47d3-add9-e3462a135df4",
+        "type": "alarm",
+        "typeFullFqn": "system.alarm_widgets.alarms_table",
+        "config": {
+          "title": "Alarms",
+          "showTitle": true,
+          "configMode": "basic",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "alarmSource": {
+            "type": "entity",
+            "entityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+            "dataKeys": [
+              {
+                "name": "severity",
+                "type": "alarm",
+                "label": "Severity",
+                "color": "#2196f3",
+                "settings": {}
+              },
+              {
+                "name": "type",
+                "type": "alarm",
+                "label": "Alarm Type",
+                "color": "#4caf50",
+                "settings": {}
+              },
+              {
+                "name": "originator",
+                "type": "alarm",
+                "label": "Originator",
+                "color": "#f44336",
+                "settings": {}
+              },
+              {
+                "name": "status",
+                "type": "alarm",
+                "label": "Status",
+                "color": "#ffc107",
+                "settings": {}
+              },
+              {
+                "name": "createdTime",
+                "type": "alarm",
+                "label": "Created Time",
+                "color": "#9c27b0",
+                "settings": {}
+              },
+              {
+                "name": "endTime",
+                "type": "alarm",
+                "label": "Duration",
+                "color": "#00bcd4",
+                "settings": {
+                  "useCellContentFunction": true,
+                  "cellContentFunction": "var end = (alarm && (alarm.clearTs || (alarm.status && alarm.status.indexOf('CLEARED') >= 0 ? alarm.endTs : 0))) || Date.now(); var start = (alarm && (alarm.startTs || alarm.createdTime)) || value; var diff = Math.max(0, end - start); var m = Math.floor(diff / 60000); if (m < 60) return m + ' min'; var h = Math.floor(m / 60); return h + ' h ' + (m % 60) + ' min';"
+                }
+              }
+            ]
+          },
+          "alarmFilterConfig": {
+            "statusList": [
+              "ACTIVE",
+              "ACK",
+              "UNACK"
+            ],
+            "searchPropagatedAlarms": true,
+            "assignedToCurrentUser": false,
+            "assigneeId": null
+          },
+          "alarmsPollingInterval": 5,
+          "useDashboardTimewindow": false,
+          "timewindow": {
+            "selectedTab": 0,
+            "realtime": {
+              "interval": 1800000,
+              "timewindowMs": 604800000,
+              "advancedParams": {
+                "lastAggIntervalsConfig": {
+                  "3600000": {
+                    "defaultAggInterval": 10000
+                  },
+                  "21600000": {
+                    "defaultAggInterval": 60000
+                  },
+                  "86400000": {
+                    "defaultAggInterval": 300000
+                  },
+                  "604800000": {
+                    "defaultAggInterval": 1800000
+                  },
+                  "2592000000": {
+                    "defaultAggInterval": 7200000
+                  }
+                }
+              },
+              "realtimeType": 0
+            },
+            "aggregation": {
+              "type": "NONE",
+              "limit": 25000
+            }
+          },
+          "settings": {
+            "alarmsTitle": null,
+            "displayActivity": null,
+            "displayDetails": null,
+            "allowAssign": null,
+            "allowAcknowledgment": null,
+            "allowClear": null,
+            "enableSearch": true,
+            "enableFilter": true,
+            "enableSelectColumnDisplay": true
+          },
+          "actions": {
+            "rowClick": [
+              {
+                "id": "344a3af4-646f-4c7e-aa59-4ccbddbc2d51",
+                "name": "Open originator",
+                "icon": "open_in_new",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "node_detail",
+                "setEntityId": true
+              }
+            ]
+          },
+          "displayTimewindow": true,
+          "enableDataExport": true,
+          "tbAiTimeRanges": [
+            "3600000",
+            "21600000",
+            "86400000",
+            "604800000",
+            "2592000000"
+          ],
+          "timewindowStyle": {
+            "showIcon": true,
+            "icon": "date_range",
+            "iconSize": "16px",
+            "iconPosition": "left",
+            "displayTypePrefix": false
+          },
+          "datasources": [],
+          "titleColor": null,
+          "showTitleIcon": null,
+          "titleIcon": null,
+          "iconColor": null,
+          "enableFullscreen": true,
+          "color": null,
+          "backgroundColor": null
+        },
+        "sizeX": 12,
+        "sizeY": 10
+      },
+      "7ccad924-e6dc-4718-b7be-648fd8228a30": {
+        "id": "7ccad924-e6dc-4718-b7be-648fd8228a30",
+        "type": "latest",
+        "typeFullFqn": "system.cards.entities_table",
+        "config": {
+          "title": "Fleet Health & Live Water Quality",
+          "showTitle": true,
+          "configMode": "advanced",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+              "dataKeys": [
+                {
+                  "name": "name",
+                  "type": "entityField",
+                  "label": "Node Name",
+                  "color": "#2196f3",
+                  "settings": {
+                    "columnWidth": "200px"
+                  }
+                },
+                {
+                  "name": "lastActivityTime",
+                  "type": "attribute",
+                  "label": "Last Activity Time",
+                  "color": "#4caf50",
+                  "settings": {
+                    "useCellContentFunction": true,
+                    "cellContentFunction": "if (!value) return '\u2014'; const m = Math.round((Date.now() - value) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';",
+                    "columnWidth": "180px"
+                  }
+                },
+                {
+                  "name": "active",
+                  "type": "attribute",
+                  "label": "Status",
+                  "color": "#f44336",
+                  "settings": {
+                    "useCellContentFunction": true,
+                    "cellContentFunction": "const on = value === true || value === 'true'; const c = on ? '#2E7D32' : '#D12730'; return '<span style=\"padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; color: ' + c + '; background: color-mix(in srgb, ' + c + ' 14%, transparent);\">' + (on ? 'Active' : 'Inactive') + '</span>';",
+                    "columnWidth": "140px"
+                  }
+                },
+                {
+                  "name": "turbidity_ntu",
+                  "type": "timeseries",
+                  "label": "Turbidity",
+                  "color": "#1d4ed8",
+                  "units": "NTU",
+                  "decimals": 1,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "130px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '\u2014';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' NTU</span>';\r\nconst c = v > 200 ? '#D12730' : v > 50 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' NTU</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "ph",
+                  "type": "timeseries",
+                  "label": "pH",
+                  "color": "#059669",
+                  "decimals": 2,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "100px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '\u2014';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(2) + '</span>';\r\nconst c = (v < 6.5 || v > 8.5) ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(2) + '</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "units": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "tds_ppm",
+                  "type": "timeseries",
+                  "label": "TDS",
+                  "color": "#d97706",
+                  "units": "ppm",
+                  "decimals": 0,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "115px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '\u2014';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + Math.round(v) + ' ppm</span>';\r\nconst c = v > 500 ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + Math.round(v) + ' ppm</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "flow_lpm",
+                  "type": "timeseries",
+                  "label": "Flow",
+                  "color": "#7c3aed",
+                  "units": "L/m",
+                  "decimals": 1,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "110px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '\u2014';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' L/m</span>';\r\nconst c = v <= 0 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' L/m</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "rssi",
+                  "type": "timeseries",
+                  "label": "RSSI",
+                  "color": "#ffc107",
+                  "settings": {
+                    "columnWidth": "120px",
+                    "tbAiAlign": "right"
+                  },
+                  "units": "dBm",
+                  "decimals": 0
+                },
+                {
+                  "name": "buffer_depth",
+                  "type": "timeseries",
+                  "label": "Buffer Depth",
+                  "color": "#9c27b0",
+                  "settings": {
+                    "columnWidth": "140px",
+                    "tbAiAlign": "right"
+                  },
+                  "decimals": 0
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              }
+            }
+          ],
+          "enableFullscreen": false,
+          "settings": {
+            "enableSearch": true,
+            "displayPagination": true,
+            "defaultPageSize": 10,
+            "displayEntityName": false,
+            "displayEntityLabel": false,
+            "displayEntityType": false,
+            "defaultSortOrder": "Node Name"
+          },
+          "actions": {
+            "rowClick": [
+              {
+                "id": "0e66b871-fee5-457a-bf87-fcfa9f1fde7e",
+                "name": "Open details",
+                "icon": "open_in_new",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "node_detail",
+                "setEntityId": true
+              }
+            ]
+          },
+          "widgetCss": "/* tb-ai-align:start */\n.mat-mdc-cell.mat-column-def3 { text-align: right; }\n.mat-mdc-header-cell.mat-column-def3 .mat-sort-header-container { flex-direction: row-reverse; }\n.mat-mdc-cell.mat-column-def4 { text-align: right; }\n.mat-mdc-header-cell.mat-column-def4 .mat-sort-header-container { flex-direction: row-reverse; }\n/* tb-ai-align:end */",
+          "enableDataExport": true
+        },
+        "sizeX": 24,
+        "sizeY": 8
+      },
+      "3c4e1fbf-f8ee-4d2f-9840-f28ae82e2992": {
+        "id": "3c4e1fbf-f8ee-4d2f-9840-f28ae82e2992",
+        "type": "timeseries",
+        "typeFullFqn": "system.time_series_chart",
+        "config": {
+          "title": "Water Quality & Historical Backfill",
+          "showTitle": true,
+          "configMode": "basic",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "865d2950-9385-40c0-8397-9b934bf92ccc",
+              "dataKeys": [
+                {
+                  "name": "turbidity_ntu",
+                  "type": "timeseries",
+                  "label": "Turbidity",
+                  "color": "#3B82F6",
+                  "settings": {
+                    "yAxisId": "default"
+                  },
+                  "units": "NTU",
+                  "decimals": 1
+                },
+                {
+                  "name": "tds_ppm",
+                  "type": "timeseries",
+                  "label": "TDS",
+                  "color": "#F59E0B",
+                  "settings": {
+                    "yAxisId": "default"
+                  },
+                  "units": "ppm",
+                  "decimals": 0
+                },
+                {
+                  "name": "ph",
+                  "type": "timeseries",
+                  "label": "pH",
+                  "color": "#10B981",
+                  "settings": {
+                    "yAxisId": "right_axis"
+                  },
+                  "units": "pH",
+                  "decimals": 2
+                }
+              ]
+            }
+          ],
+          "useDashboardTimewindow": false,
+          "timewindow": {
+            "selectedTab": 0,
+            "realtime": {
+              "realtimeType": 0,
+              "timewindowMs": 1800000,
+              "interval": 1000
+            },
+            "aggregation": {
+              "type": "NONE",
+              "limit": 25000
+            }
+          },
+          "settings": {
+            "dataZoom": true,
+            "showLegend": true,
+            "legendConfig": {
+              "direction": "column",
+              "position": "top",
+              "sortDataKeys": false,
+              "showMin": false,
+              "showMax": false,
+              "showAvg": true,
+              "showTotal": false,
+              "showLatest": true
+            },
+            "yAxes": {
+              "default": {
+                "id": "default",
+                "order": 0,
+                "position": "left",
+                "show": true,
+                "label": "Turbidity (NTU) / TDS (ppm)",
+                "min": 0,
+                "decimals": 0
+              },
+              "right_axis": {
+                "id": "right_axis",
+                "order": 1,
+                "position": "right",
+                "show": true,
+                "label": "pH",
+                "decimals": 1,
+                "min": 5,
+                "max": 9
+              }
+            },
+            "thresholds": [
+              {
+                "type": "constant",
+                "value": 50,
+                "yAxisId": "default",
+                "lineColor": "#F59E0B",
+                "labelColor": "#FFFFFF",
+                "enableLabelBackground": true,
+                "labelBackground": "#F59E0B",
+                "lineType": "dashed",
+                "labelPosition": "insideEndTop"
+              },
+              {
+                "type": "constant",
+                "value": 200,
+                "yAxisId": "default",
+                "lineColor": "#EF4444",
+                "labelColor": "#FFFFFF",
+                "enableLabelBackground": true,
+                "labelBackground": "#EF4444",
+                "lineType": "dashed",
+                "labelPosition": "insideEndTop"
+              }
+            ]
+          },
+          "displayTimewindow": true,
+          "enableDataExport": true,
+          "tbAiTimeRanges": [
+            "3600000",
+            "21600000",
+            "86400000",
+            "604800000"
+          ],
+          "timewindowStyle": {
+            "showIcon": true,
+            "icon": "date_range",
+            "iconSize": "16px",
+            "iconPosition": "left",
+            "displayTypePrefix": false
+          }
+        },
+        "sizeX": 12,
+        "sizeY": 8
+      },
+      "17873a22-9680-4825-a2f9-25a148fc277c": {
+        "id": "17873a22-9680-4825-a2f9-25a148fc277c",
+        "type": "timeseries",
+        "typeFullFqn": "system.time_series_chart",
+        "config": {
+          "title": "Temperature & Supply Continuity",
+          "showTitle": true,
+          "configMode": "basic",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "865d2950-9385-40c0-8397-9b934bf92ccc",
+              "dataKeys": [
+                {
+                  "name": "water_temp_c",
+                  "type": "timeseries",
+                  "label": "Water Temp",
+                  "color": "#06B6D4",
+                  "settings": {
+                    "yAxisId": "default"
+                  },
+                  "units": "\u00b0C",
+                  "decimals": 1
+                },
+                {
+                  "name": "flow_lpm",
+                  "type": "timeseries",
+                  "label": "Flow Rate",
+                  "color": "#8B5CF6",
+                  "settings": {
+                    "yAxisId": "flow_axis"
+                  },
+                  "units": "L/min",
+                  "decimals": 1
+                }
+              ]
+            }
+          ],
+          "useDashboardTimewindow": false,
+          "timewindow": {
+            "selectedTab": 0,
+            "realtime": {
+              "realtimeType": 0,
+              "timewindowMs": 1800000,
+              "interval": 1000
+            },
+            "aggregation": {
+              "type": "NONE",
+              "limit": 25000
+            }
+          },
+          "settings": {
+            "dataZoom": true,
+            "showLegend": true,
+            "legendConfig": {
+              "direction": "column",
+              "position": "top",
+              "sortDataKeys": false,
+              "showMin": false,
+              "showMax": false,
+              "showAvg": true,
+              "showTotal": false,
+              "showLatest": true
+            },
+            "yAxes": {
+              "default": {
+                "id": "default",
+                "order": 0,
+                "position": "left",
+                "show": true,
+                "label": "Temperature (\u00b0C)",
+                "min": 14,
+                "max": 26,
+                "decimals": 1
+              },
+              "flow_axis": {
+                "id": "flow_axis",
+                "order": 1,
+                "position": "right",
+                "show": true,
+                "label": "Flow Rate (L/min)",
+                "min": 0,
+                "max": 22,
+                "decimals": 1
+              }
+            }
+          },
+          "displayTimewindow": true,
+          "enableDataExport": true,
+          "tbAiTimeRanges": [
+            "3600000",
+            "21600000",
+            "86400000",
+            "604800000"
+          ],
+          "timewindowStyle": {
+            "showIcon": true,
+            "icon": "date_range",
+            "iconSize": "16px",
+            "iconPosition": "left",
+            "displayTypePrefix": false
+          }
+        },
+        "sizeX": 12,
+        "sizeY": 8
+      },
+      "4226a30a-fccf-3f88-7a92-d458a2fed4a6": {
+        "typeFullFqn": "tenant.jalsuraksha_segmented_gauge",
+        "type": "latest",
+        "sizeX": 7.5,
+        "sizeY": 3,
+        "config": {
+          "datasources": [
+            {
+              "type": "entity",
+              "name": "",
+              "entityAliasId": "865d2950-9385-40c0-8397-9b934bf92ccc",
+              "dataKeys": [
+                {
+                  "name": "ph",
+                  "type": "timeseries",
+                  "label": "ph",
+                  "color": "#2196f3",
+                  "settings": {}
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              }
+            }
+          ],
+          "showTitle": false,
+          "backgroundColor": "#fff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "8px",
+          "settings": {},
+          "title": "Attributes card",
+          "decimals": null,
+          "dropShadow": false,
+          "enableFullscreen": true,
+          "enableDataExport": true,
+          "widgetStyle": {},
+          "widgetCss": "",
+          "pageSize": 1024,
+          "noDataDisplayMessage": "",
+          "borderRadius": "10"
+        },
+        "row": 0,
+        "col": 0,
+        "id": "4226a30a-fccf-3f88-7a92-d458a2fed4a6"
+      },
+      "801d3227-9ad6-041d-1a5a-0dc2e7672bb3": {
+        "typeFullFqn": "tenant.jalsuraksha_segmented_gauge",
+        "type": "latest",
+        "sizeX": 7.5,
+        "sizeY": 3,
+        "config": {
+          "datasources": [
+            {
+              "type": "entity",
+              "name": "",
+              "entityAliasId": "865d2950-9385-40c0-8397-9b934bf92ccc",
+              "dataKeys": [
+                {
+                  "name": "turbidity_ntu",
+                  "type": "timeseries",
+                  "label": "turbidity_ntu",
+                  "color": "#2196f3",
+                  "settings": {}
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              }
+            }
+          ],
+          "showTitle": false,
+          "backgroundColor": "#fff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "8px",
+          "settings": {},
+          "title": "Attributes card",
+          "decimals": null,
+          "dropShadow": false,
+          "enableFullscreen": true,
+          "enableDataExport": true,
+          "widgetStyle": {},
+          "widgetCss": "",
+          "pageSize": 1024,
+          "noDataDisplayMessage": "",
+          "showTitleIcon": false,
+          "titleTooltip": "",
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "titleIcon": "",
+          "iconColor": "rgba(0, 0, 0, 0.87)",
+          "iconSize": "24px"
+        },
+        "row": 0,
+        "col": 0,
+        "id": "801d3227-9ad6-041d-1a5a-0dc2e7672bb3"
+      },
+      "d14b33ec-2acd-ab81-1550-d273af484d2e": {
+        "typeFullFqn": "tenant.jalsuraksha_segmented_gauge",
+        "type": "latest",
+        "sizeX": 7.5,
+        "sizeY": 3,
+        "config": {
+          "datasources": [
+            {
+              "type": "entity",
+              "name": "",
+              "entityAliasId": "865d2950-9385-40c0-8397-9b934bf92ccc",
+              "dataKeys": [
+                {
+                  "name": "tds_ppm",
+                  "type": "timeseries",
+                  "label": "tds_ppm",
+                  "color": "#2196f3",
+                  "settings": {}
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              }
+            }
+          ],
+          "showTitle": false,
+          "backgroundColor": "#fff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "8px",
+          "settings": {},
+          "title": "Attributes card",
+          "decimals": null,
+          "showTitleIcon": false,
+          "titleTooltip": "",
+          "dropShadow": false,
+          "enableFullscreen": true,
+          "enableDataExport": true,
+          "widgetStyle": {},
+          "widgetCss": "",
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "pageSize": 1024,
+          "noDataDisplayMessage": ""
+        },
+        "row": 0,
+        "col": 0,
+        "id": "d14b33ec-2acd-ab81-1550-d273af484d2e"
+      },
+      "29d53a2b-032d-bed2-ab52-4ae7ac26331a": {
+        "typeFullFqn": "system.cards.html_value_card",
+        "type": "latest",
+        "sizeX": 7.5,
+        "sizeY": 3,
+        "config": {
+          "datasources": [
+            {
+              "type": "entity",
+              "name": "",
+              "entityAliasId": "865d2950-9385-40c0-8397-9b934bf92ccc",
+              "dataKeys": [
+                {
+                  "name": "active",
+                  "type": "attribute",
+                  "label": "statusText",
+                  "color": "#10B981",
+                  "settings": {},
+                  "postFuncBody": "return (value === true || value === 'true') ? 'Active' : 'Inactive';",
+                  "usePostProcessing": true
+                },
+                {
+                  "name": "active",
+                  "type": "attribute",
+                  "label": "statusClass",
+                  "color": "#64748B",
+                  "settings": {},
+                  "postFuncBody": "return (value === true || value === 'true') ? 'tb-on' : 'tb-off';",
+                  "usePostProcessing": true
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              }
+            }
+          ],
+          "showTitle": false,
+          "backgroundColor": "#fff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "settings": {
+            "cardHtml": "<div class=\"node-hdr\"><span class=\"node-name\">${entityName}</span><span class=\"node-pill ${statusClass}\">${statusText}</span></div>",
+            "cardCss": ".node-hdr { display: flex; align-items: center; gap: 12px; padding: 6px 10px; }\n.node-name { font-size: 20px; font-weight: 700; color: #0f172a; }\n.node-pill { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #e2e8f0; color: #475569; }\n.node-pill.tb-on { background: #dcfce7; color: #15803d; }\n.node-pill.tb-off { background: #fee2e2; color: #dc2626; }\n"
+          },
+          "title": "HTML Value Card",
+          "dropShadow": false,
+          "enableFullscreen": true,
+          "widgetStyle": {},
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {}
+        },
+        "row": 0,
+        "col": 0,
+        "id": "29d53a2b-032d-bed2-ab52-4ae7ac26331a"
+      }
+    },
+    "states": {
+      "default": {
+        "name": "Fleet Overview",
+        "root": true,
+        "layouts": {
+          "main": {
+            "widgets": {
+              "b16bdcb9-7dca-43c1-b483-662c61131cef": {
+                "sizeX": 12,
+                "sizeY": 10,
+                "row": 0,
+                "col": 0
+              },
+              "49f52c42-4091-47d3-add9-e3462a135df4": {
+                "sizeX": 12,
+                "sizeY": 10,
+                "row": 0,
+                "col": 12
+              },
+              "7ccad924-e6dc-4718-b7be-648fd8228a30": {
+                "sizeX": 24,
+                "sizeY": 8,
+                "row": 10,
+                "col": 0
+              }
+            },
+            "gridSettings": {
+              "layoutType": "default",
+              "backgroundColor": "#eeeeee",
+              "columns": 24,
+              "margin": 10,
+              "outerMargin": true,
+              "backgroundSizeMode": "100%",
+              "autoFillHeight": false
+            }
+          }
+        }
+      },
+      "node_detail": {
+        "name": "Node Detail",
+        "root": false,
+        "layouts": {
+          "main": {
+            "widgets": {
+              "3c4e1fbf-f8ee-4d2f-9840-f28ae82e2992": {
+                "sizeX": 12,
+                "sizeY": 10,
+                "row": 7,
+                "col": 0
+              },
+              "17873a22-9680-4825-a2f9-25a148fc277c": {
+                "sizeX": 12,
+                "sizeY": 10,
+                "row": 7,
+                "col": 12
+              },
+              "4226a30a-fccf-3f88-7a92-d458a2fed4a6": {
+                "sizeX": 8,
+                "sizeY": 6,
+                "row": 1,
+                "col": 0
+              },
+              "801d3227-9ad6-041d-1a5a-0dc2e7672bb3": {
+                "sizeX": 8,
+                "sizeY": 6,
+                "row": 1,
+                "col": 8
+              },
+              "d14b33ec-2acd-ab81-1550-d273af484d2e": {
+                "sizeX": 8,
+                "sizeY": 6,
+                "row": 1,
+                "col": 16
+              },
+              "29d53a2b-032d-bed2-ab52-4ae7ac26331a": {
+                "sizeX": 24,
+                "sizeY": 1,
+                "row": 0,
+                "col": 0
+              }
+            },
+            "gridSettings": {
+              "layoutType": "default",
+              "backgroundColor": "#eeeeee",
+              "columns": 24,
+              "margin": 10,
+              "outerMargin": true,
+              "backgroundSizeMode": "100%",
+              "autoFillHeight": true
+            }
+          }
+        }
+      }
+    },
+    "timewindow": {
+      "selectedTab": 0,
+      "realtime": {
+        "realtimeType": 0,
+        "timewindowMs": 3600000
+      },
+      "aggregation": {
+        "type": "NONE",
+        "limit": 50000
+      }
+    },
+    "settings": {
+      "stateControllerId": "entity",
+      "showTitle": false,
+      "showDashboardsSelect": true,
+      "showEntitiesSelect": true,
+      "showDashboardTimewindow": false,
+      "showDashboardExport": true,
+      "toolbarAlwaysOpen": true
+    },
+    "additionalInfo": {
+      "aiUpdated": true,
+      "aiUpdateTs": 1795685047181,
+      "aiUpdatedBy": [
+        "AI Assistant"
+      ]
+    }
+  },
+  "resources": []
+}

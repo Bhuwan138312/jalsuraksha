@@ -1,0 +1,389 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{url}
+\usepackage{multirow}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{orange!65!black},
+  showstringspaces=false,
+  tabsize=4
+}
+
+\begin{document}
+
+\title{JalSuraksha: Resilient Post-Flood Water Quality Telemetry with SQLite Store-and-Forward Buffering and Cloud Visualisation}
+
+\author{
+\IEEEauthorblockN{Bhuwan Shrestha\IEEEauthorrefmark{1}, Avishkar Tamang\IEEEauthorrefmark{2}, Binam Maharjan\IEEEauthorrefmark{3}, and Rashik Thapa Magar\IEEEauthorrefmark{4}}
+\IEEEauthorblockA{School of Computer Science, Taylor's University\\
+Subang Jaya, Malaysia\\
+Email: \{\IEEEauthorrefmark{1}0369962, \IEEEauthorrefmark{2}0369893, \IEEEauthorrefmark{3}0369911, \IEEEauthorrefmark{4}0370036\}@sd.taylors.edu.my}
+}
+
+\maketitle
+
+\begin{abstract}
+Post-flood drinking water contamination poses an acute public-health risk across riverine corridors in Nepal, where damaged distribution pipes and overwhelmed water points coincide with cellular backhaul outages. Under such conditions, naive Internet of Things (IoT) telemetry nodes that transmit only when a broker is reachable lose precisely the high-severity contamination readings collected during the flood peak. This paper presents the software implementation, edge resilience engine, and cloud visualisation layer of \textit{JalSuraksha}, a four-node virtualized ESP32-S3 water quality monitoring system deployed across Bidur Municipality, Nuwakot. Each virtual edge node synthesizes physically coupled measurements of pH, turbidity, total dissolved solids (TDS), water temperature, and volumetric flow rate, modeling rainfall-triggered silt and sewage intrusion via a normalized bi-exponential hydrograph coupled to a saturating organic-acid pH floor and dissolved-load coefficient. Every reading is persisted write-first into a local SQLite Write-Ahead Logging (WAL) database before any network operation, guarded by a two-tier FIFO capacity eviction policy and exponential reconnect backoff ($2\text{ s}$ to $60\text{ s}$). Confirmed delivery over MQTT/TLS (port 8883, QoS~1) is integrated with ThingsBoard Cloud, featuring a two-state operational dashboard (\textit{Fleet Overview} and \textit{Node Detail}), custom 60-FPS segmented radial gauges, stale-telemetry visual dimming, and six hysteresis-guarded alarm rules. Empirical benchmarking over $210$ live and $60$ outage-buffered messages demonstrates a mean QoS~1 publish-to-PUBACK latency of $159.41\text{ ms}$ (median $159.0\text{ ms}$, P95 $162.0\text{ ms}$, max $170.0\text{ ms}$), a $100.0\%$ message delivery ratio across simulated backhaul loss, and $12.069\text{ s}$ full buffer recovery for $60$ queued records. A batch-size sweep across $100$ buffered records identifies $B=2$ records/frame as the empirical throughput optimum on ThingsBoard Cloud ($12.06\text{ msg/s}$, $8.295\text{ s}$ recovery), whereas $B \ge 15$ triggers broker-side payload/rate rejection.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Internet of Things (IoT), Water Quality Monitoring, Store-and-Forward, SQLite WAL, MQTT over TLS, Edge Resilience, ThingsBoard, Post-Flood WASH.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Flood-induced disruption of municipal water supply infrastructure creates severe microbiological and physicochemical contamination hazards in mountainous river corridors such as the Bhotekoshi--Trishuli basin in Nepal. Field testing conducted in Bidur Municipality, Nuwakot, following monsoon flooding revealed that approximately $33\%$ of surveyed drinking water sources exhibited \textit{Escherichia coli} contamination alongside damaged distribution mains and emergency water-tanker reliance. Conventional manual grab sampling requires field travel across cut roads and laboratory incubation delays of $18$--$24\text{ h}$, leaving Disaster Response Units (DRUs) and Water, Sanitation, and Hygiene (WASH) teams without timely triage visibility to prioritize contaminated reservoirs, tubewells, and public tap stands.
+
+While low-cost IoT water monitoring prototypes address continuous sampling gaps, naive cloud-tethered architectures fail catastrophically during disaster events: floodwaters knock out grid electricity, damage cellular backhaul links, and induce intermittent packet loss precisely when turbidity surges, sewage ingress, and pressure transients occur. An edge node that buffers readings solely in volatile RAM or publishes opportunistically without local persistence loses its most critical operational evidence. Furthermore, even when telemetry is buffered locally, cloud platforms such as ThingsBoard stamp incoming payloads with server arrival time by default; replaying stale buffered readings without explicit client acquisition timestamps distorts contamination timelines and masks historical breach peaks.
+
+Building upon the problem definition established in Assessment Task~1 and the hardware, protocol, and Water Quality Index (WQI) engineering design formulated in Assessment Task~2, this work implements, integrates, and benchmarks the software and cloud layers of \textit{JalSuraksha} without physical hardware construction. Specifically, the contributions of this paper are:
+\begin{enumerate}
+    \item A physically coupled Python~3.13 virtual ESP32-S3 telemetry generator modeling five correlated water-quality and hydraulic parameters under rainfall-triggered silt/sewage intrusion hydrographs and pipe supply interruptions.
+    \item A crash-safe SQLite Write-Ahead Logging (WAL) store-and-forward buffer featuring write-first transaction semantics, a justified two-tier FIFO eviction policy, QoS~1 PUBACK-gated synchronization, explicit Unix-millisecond timestamp preservation, and exponential reconnect backoff.
+    \item A production-oriented ThingsBoard Cloud configuration spanning four Bidur deployment sites, six hysteresis-protected alarm rules, a five-second duty-officer \textit{Fleet Overview} dashboard with stale-node visual indicators, and a drill-down \textit{Node Detail} view incorporating custom 60-FPS segmented SVG gauges.
+    \item Quantitative empirical evaluation of end-to-end MQTT/TLS latency, outage delivery ratio, buffer flush throughput across batch sizes, recovery time, and server-side alarm behavior, alongside a critical resource, risk, and firmware-migration analysis.
+\end{enumerate}
+
+\section{Related Work}
+Low-cost IoT water quality monitoring systems frequently pair microcontroller platforms (Arduino, ESP8266, ESP32) with electrochemical pH, optical turbidity, electrical conductivity/TDS, and temperature sensors to replace periodic manual testing \cite{pasika2020smart,lakshmikantha2021iot}. Pasika and Gandla \cite{pasika2020smart} demonstrated an Arduino-based multi-parameter node forwarding pH, turbidity, and temperature data to ThingSpeak over Wi-Fi, while Lakshmikantha et al.\ \cite{lakshmikantha2021iot} surveyed cloud-connected smart water frameworks emphasizing real-time dashboard alerting. Similarly, Demetillo et al.\ \cite{demetillo2019system} deployed wireless sensor nodes across large aquatic areas using solar power and RF links for remote environmental monitoring.
+
+Despite demonstrating sensor feasibility, three recurring limitations restrict existing prototypes in post-disaster WASH contexts:
+\begin{itemize}
+    \item \textbf{Wi-Fi dependency and optimistic transmission:} Many academic prototypes assume continuous Wi-Fi or GSM connectivity and discard readings when HTTP/MQTT requests fail, rendering them unsuitable when floodwaters sever backhaul links.
+    \item \textbf{Uncoupled synthetic testing:} Software simulators often inject independent Gaussian noise around fixed thresholds rather than modeling coupled physicochemical hydrographs (simultaneous turbidity surge, dissolved solids elevation, non-linear pH depression, and hydraulic pressure transients).
+    \item \textbf{Alarm flapping and missing hysteresis:} Single-threshold alert triggers generate hundreds of redundant notifications when measurements oscillate across a limit (e.g., $50\text{ NTU}$), exhausting municipal operators and SMS/webhook quotas.
+\end{itemize}
+
+\textit{JalSuraksha} addresses these gaps by treating local non-volatile SQLite storage as the authoritative source of truth \cite{sqlite_wal}, employing MQTT~3.1.1 QoS~1 over TLS~1.2+ \cite{oasis2014mqtt,fischer2019tls} with explicit client-timestamped batch replay \cite{thingsboard_docs}, enforcing dual-threshold alarm hysteresis aligned with Nepal Drinking Water Quality Standards (NDWQS) \cite{ndwqs2005} and WHO guidelines \cite{who2022guidelines}, and presenting operational triage cues tailored to municipal WASH responders.
+
+\section{System Architecture}
+As designed in Task~2 and realized in software in Task~3, \textit{JalSuraksha} follows a three-layer IoT architecture (Fig.~\ref{fig:arch_summary} summarized in Table~\ref{tab:arch_layers}). Each of the four municipal water points in Bidur operates as an autonomous edge node requiring no shared on-site gateway.
+
+\begin{table}[htbp]
+\caption{Three-Layer Architecture Realization (Task~2 Design to Task~3 Implementation)}
+\label{tab:arch_layers}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{1.6cm}p{2.9cm}p{3.4cm}@{}}
+\toprule
+\textbf{Layer} & \textbf{Task~2 Hardware Design} & \textbf{Task~3 Software Realization} \\
+\midrule
+Perception / Edge & ESP32-S3, ADS1115 ADC, pH/Turbidity/TDS/DS18B20/YF-DN25 probes, DS3231 RTC, MicroSD SQLite WAL & Python~3.13 \texttt{VirtualEdgeNodeSimulator} (\texttt{sensors.py}), local SQLite WAL buffer (\texttt{database.py}, \texttt{schema.sql}) \\
+Network / Transport & SIM7600G-H 4G LTE (NTC/Ncell), MQTT/TLS port~8883, QoS~1, reconnect backoff & \texttt{paho-mqtt}~2.2.0 TLS~1.2+ client (\texttt{mqtt.py}), QoS~1 PUBACK gating, $2$--$60\text{ s}$ backoff, outage toggle \\
+Cloud / Application & ThingsBoard CE, PostgreSQL time-series, hysteresis alarms, GIS map, RBAC dashboards & ThingsBoard Cloud (\texttt{eu.thingsboard.cloud}), 6 hysteresis alarm rules, 2-state dashboard, custom SVG gauges \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{End-to-End Data Flow}
+In the implemented pipeline (\texttt{main.py}), each simulated node executes a deterministic acquire--persist--sync loop:
+\begin{enumerate}
+    \item \textbf{Coupled Acquisition:} \texttt{VirtualEdgeNodeSimulator.step()} advances simulation physics and emits a timestamped \texttt{TelemetrySample} containing \texttt{ph}, \texttt{turbidity\_ntu}, \texttt{tds\_ppm}, \texttt{water\_temp\_c}, \texttt{flow\_lpm}, static GPS coordinates (\texttt{latitude}, \texttt{longitude}), simulated cellular signal strength (\texttt{rssi}), and current local queue depth (\texttt{buffer\_depth}).
+    \item \textbf{Write-First Persistence:} Before any MQTT publish is attempted, \texttt{StoreAndForwardBuffer.enqueue()} commits the JSON payload and acquisition epoch timestamp (\texttt{ts\_ms}) into SQLite inside an explicit \texttt{BEGIN IMMEDIATE} transaction with \texttt{synced = 0}.
+    \item \textbf{Transport & Backfill:} \texttt{ThingsBoardMQTTTransport} verifies broker connectivity over TLS port~8883, respecting simulated outage state and exponential backoff. When \texttt{ONLINE}, \texttt{flush\_buffer()} drains pending records in chronological batches (\texttt{ORDER BY ts\_ms ASC, id ASC}) to topic \texttt{v1/devices/me/telemetry} at QoS~1 and marks rows \texttt{synced = 1} strictly after \texttt{wait\_for\_publish()} confirms broker \texttt{PUBACK}.
+    \item \textbf{Cloud Processing & Visualisation:} ThingsBoard evaluates server-side alarm rules with hysteresis against the incoming telemetry, updates device active/inactive status, plots historical backfilled timestamps on dual-axis charts, and updates the GIS fleet map.
+\end{enumerate}
+
+\section{Implementation}
+
+\subsection{Edge Simulation Logic (\texttt{sensors.py})}
+To avoid unrealistic independent white noise, baseline variability is modeled using smooth first-order autoregressive processes AR(1):
+\begin{equation}
+x_k = \rho x_{k-1} + \epsilon_k, \quad \epsilon_k \sim \mathcal{N}(0, \sigma^2), \; \rho \in [0.85, 0.90]
+\end{equation}
+keeping nominal baselines within physically plausible bounds ($\text{pH} \in [6.8, 7.6]$, turbidity $\in [2.0, 8.0]\text{ NTU}$, TDS $\in [120, 250]\text{ ppm}$, and flow $\in [8.0, 18.0]\text{ L/min}$).
+
+\subsubsection{Rainfall-Triggered Intrusion Hydrograph}
+Silt and sewage ingress following heavy rainfall exhibits rapid onset over minutes followed by a slow exponential washout over tens of minutes to hours. We model each intrusion event starting at $t_0$ using a normalized bi-exponential pulse:
+\begin{equation}
+\label{eq:hydrograph}
+h(\Delta t) = \frac{1}{N_{\text{peak}}} \left( e^{-\Delta t / \tau_{\text{decay}}} - e^{-\Delta t / \tau_{\text{rise}}} \right), \quad \Delta t = t - t_0 \ge 0
+\end{equation}
+where $\tau_{\text{decay}} > \tau_{\text{rise}}$ (default $\tau_{\text{rise}} = 180\text{ s}$, $\tau_{\text{decay}} = 1800\text{ s}$), and $N_{\text{peak}}$ normalizes the maximum amplitude at peak time $t_{\text{peak}} = \frac{\tau_{\text{rise}}\tau_{\text{decay}}}{\tau_{\text{decay}} - \tau_{\text{rise}}} \ln(\tau_{\text{decay}}/\tau_{\text{rise}})$ to exactly $1.0$. Turbidity rises by $\Delta T(t) = A_{\text{turb}} h(\Delta t)$ (spiking into the $100$--$800\text{ NTU}$ range).
+
+\subsubsection{Physically Coupled Multi-Parameter Response}
+When runoff and raw sewage breach a distribution intake, suspended sediment, dissolved ionic load, organic acids, and hydraulic pressure vary together:
+\begin{itemize}
+    \item \textbf{TDS Coupling Justification:} Dissolved solids scale with effective sewage/runoff load $L_{\text{sew}}(t) = \Delta T(t) \cdot f_{\text{sew}}$ ($f_{\text{sew}} \in [0.1, 1.0]$) via coefficient $k_{\text{tds}} = 0.95\text{ ppm/NTU}$:
+    \begin{equation}
+    \text{TDS}(t) = \text{TDS}_{\text{base}}(t) + k_{\text{tds}} \cdot L_{\text{sew}}(t)
+    \end{equation}
+    A coefficient near $0.95\text{ ppm/NTU}$ reflects typical municipal storm-sewage conductivity ratios where a $\sim 400$--$460\text{ NTU}$ silt/sewage event elevates baseline TDS ($\sim 165\text{ ppm}$) past the $500\text{ ppm}$ critical threshold without reaching brine-level extremes.
+    \item \textbf{Non-Linear pH Depression with Physical Floor:} Organic decomposition products acidify water asymptotically rather than linearly without bound. We apply a Michaelis--Menten saturation term clamped to an organic-acid buffering floor $\text{pH}_{\text{floor}} = 5.55$:
+    \begin{equation}
+    \text{pH}(t) = \max\left(\text{pH}_{\text{floor}}, \; \text{pH}_{\text{base}}(t) - \Delta\text{pH}_{\max} \frac{L_{\text{sew}}(t)}{L_{\text{sew}}(t) + K_{\text{pH}}}\right)
+    \end{equation}
+    with $\Delta\text{pH}_{\max} = 1.65$ and half-saturation $K_{\text{pH}} = 180\text{ NTU}$. Thus, severe contamination reliably crosses the $<6.5$ NDWQS limit while remaining physically realistic.
+    \item \textbf{Diurnal Temperature and Hydraulic Transients:} Water temperature follows a 24-hour sinusoidal cycle peaking mid-afternoon within $[16, 24]\,^\circ\text{C}$ plus AR(1) noise:
+    \begin{equation}
+    T_w(t) = T_{\text{mean}} + 2.6 \sin\left(\frac{2\pi (h_{\text{UTC}} - 10)}{24}\right) + \epsilon_T(t)
+    \end{equation}
+    Volumetric flow combines nominal variation with a damped sinusoidal breach pressure transient at $t_0$ ($\pm 4.5\text{ L/min}$ decaying over $120\text{ s}$) and drops to exact $0.0\text{ L/min}$ during supply interruptions.
+\end{itemize}
+
+Listing~\ref{lst:coupling} shows the core coupling logic from \texttt{sensors.py}, while interactive CLI commands (\texttt{intrude}, \texttt{boost}, \texttt{set}, \texttt{cut}, \texttt{outage}, \texttt{stop}) allow repeatable scripted and live demonstrations without modifying source code.
+
+\begin{lstlisting}[caption={Coupled Parameter Evaluation in \texttt{sensors.py}},label={lst:coupling}]
+base_turb = max(2.0, min(8.0, self.config.baseline_turbidity_ntu + self._turb_drift))
+turbidity_ntu = round(max(0.5, base_turb + excess_turbidity), 1)
+
+base_tds = max(120.0, min(250.0, self.config.baseline_tds_ppm + self._tds_drift))
+coupled_tds = effective_sewage_load * self.TDS_COUPLING_PPM_PER_NTU
+tds_ppm = round(max(50.0, base_tds + coupled_tds), 0)
+
+base_ph = max(6.8, min(7.6, self.config.baseline_ph + self._ph_drift))
+ph_drop = self.PH_MAX_DROP * (
+    effective_sewage_load / (effective_sewage_load + self.PH_HALF_SAT_NTU)
+)
+ph = round(max(self.PH_FLOOR, min(8.8, base_ph - ph_drop)), 2)
+\end{lstlisting}
+
+\subsection{Store-and-Forward Design (\texttt{schema.sql}, \texttt{database.py}, \texttt{mqtt.py})}
+\subsubsection{SQLite WAL Schema}
+Listing~\ref{lst:schema} presents the SQLite schema DDL (\texttt{schema.sql}). Enabling \texttt{PRAGMA journal\_mode = WAL} separates sequential append writes to a write-ahead log from main database page checkpoints, preventing database corruption during unexpected brownouts and allowing safe multi-process access when running nodes in separate terminals (\texttt{busy\_timeout = 10000}). A composite covering index (\texttt{idx\_buffer\_node\_pending}) accelerates ordered chronological retrieval.
+
+\begin{lstlisting}[language=SQL,caption={SQLite WAL Store-and-Forward Schema (\texttt{schema.sql})},label={lst:schema}]
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+PRAGMA busy_timeout = 10000;
+
+CREATE TABLE IF NOT EXISTS telemetry_buffer (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    node_id         TEXT    NOT NULL,
+    ts_ms           INTEGER NOT NULL,
+    payload_json    TEXT    NOT NULL,
+    synced          INTEGER NOT NULL DEFAULT 0 CHECK (synced IN (0, 1)),
+    created_at_ms   INTEGER NOT NULL,
+    synced_at_ms    INTEGER
+);
+
+CREATE INDEX IF NOT EXISTS idx_buffer_node_pending
+    ON telemetry_buffer (node_id, synced, ts_ms, id);
+\end{lstlisting}
+
+\subsubsection{Two-Tier Capacity & Eviction Policy}
+Each node enforces a configurable capacity ceiling (\texttt{max\_rows\_per\_node = 2500}, exceeding Task~2's 14-day budget of $2,128$ records). When capacity is reached during \texttt{enqueue()}, a two-tier eviction policy runs atomically:
+\begin{enumerate}
+    \item \textbf{Tier~1 (Non-destructive):} Already-confirmed rows (\texttt{synced = 1}) are deleted oldest-first, preserving $100\%$ of pending telemetry.
+    \item \textbf{Tier~2 (FIFO Oldest-First Eviction):} If all $2,500$ slots hold unsynced rows during an extreme multi-week blackout, the \textbf{oldest unsynced rows} are evicted and counted in \texttt{buffer\_metrics.total\_evicted} with a \texttt{[BUFFER EVICTION]} warning. For post-flood emergency triage, evicting oldest records rather than dropping new readings is essential: municipal responders must learn whether a water source is \textit{currently} contaminated upon reconnection rather than discarding live critical readings in favour of two-week-old baseline data.
+\end{enumerate}
+
+\subsubsection{Timestamp Preservation, QoS~1 Sync, and Backoff}
+During replay, \texttt{mqtt.py} formats each batch as a JSON array of explicit timestamped objects \texttt{[\{"ts": <epoch\_ms>, "values": \{...\}\}, ...]} published to \texttt{v1/devices/me/telemetry} with \texttt{qos=1}. Rows are flagged \texttt{synced = 1} only after \texttt{info.wait\_for\_publish()} confirms \texttt{PUBACK}, as shown in Listing~\ref{lst:flush}.
+
+\begin{lstlisting}[caption={QoS~1 Confirmed Batch Flush Loop in \texttt{mqtt.py}},label={lst:flush}]
+while self.is_connected():
+    batch = buffer.fetch_pending_batch(self.node_id, batch_size=batch_size)
+    if not batch:
+        break
+    if not self.publish_batch(batch):
+        return flushed_total
+    buffer.mark_synced([r.row_id for r in batch])
+    flushed_total += len(batch)
+\end{lstlisting}
+
+Reconnect attempts use exponential backoff starting at $d_{\min} = 2\text{ s}$ and doubling up to $d_{\max} = 60\text{ s}$. From Task~2's power budget, each SIM7600G-H modem wakeup and TLS handshake consumes $\sim 5\text{ mAh}$ ($\sim 90\text{ J}$ at $5\text{ V}$, including $\sim 4.48\text{ J}$ TLS cipher overhead \cite{fischer2019tls}) against a $4.37\text{ Wh/day}$ energy budget. Unthrottled 1-second retries during a multi-hour cellular blackout would exhaust the 3S $2,500\text{ mAh}$ battery within hours, whereas $d_{\min} = 2\text{ s}$ recovers quickly from transient fades and $d_{\max} = 60\text{ s}$ caps idle retry power while bounding maximum recovery delay to one minute once towers return. Authentication errors (MQTT reason codes 4/5) transition explicitly to \texttt{AUTH\_FAILED} and halt retries instead of masquerading as network drops.
+
+\subsection{Cloud Configuration & Dashboard (\texttt{thingsboard/})}
+\subsubsection{Device Provisioning}
+Four devices are provisioned on ThingsBoard Cloud (\texttt{eu.thingsboard.cloud}) under Device Profile \texttt{JalSuraksha-ESP32-S3} (MQTT/JSON transport) at distinct Bidur coordinates (Table~\ref{tab:nodes}), each authenticated via an Access Token stored solely in \texttt{.env}. Server attribute \texttt{inactivityTimeout} is configured to $20,000\text{ ms}$ ($20\text{ s}$) for rapid node-loss demonstration.
+
+\begin{table}[htbp]
+\caption{Provisioned Bidur Municipality Simulated Edge Nodes}
+\label{tab:nodes}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Device Name} & \textbf{Site Type} & \textbf{Lat.} & \textbf{Lon.} \\
+\midrule
+\texttt{Bidur-Node-01-Reservoir}   & Reservoir outlet     & 27.9165 & 85.1422 \\
+\texttt{Bidur-Node-02-TankerPoint} & Tanker filling point & 27.9112 & 85.1378 \\
+\texttt{Bidur-Node-03-Tubewell}    & Tubewell head        & 27.9058 & 85.1465 \\
+\texttt{Bidur-Node-04-TapStand}    & Public tap stand     & 27.9094 & 85.1510 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Hysteresis Alarm Rules}
+Six alarm rules are configured on \texttt{JalSuraksha-ESP32-S3} (Table~\ref{tab:alarms}). Each water-quality rule incorporates a deliberate hysteresis deadband between create and clear thresholds. Without a hysteresis gap (e.g., clearing at $\le 50\text{ NTU}$), sensor noise oscillating around $50\text{ NTU}$ during a flood's rising or receding limb would trigger and clear hundreds of alarms, flooding the Alarms table and operator alerts. Requiring turbidity to fall below $40\text{ NTU}$ (a $10\text{ NTU}$ deadband) latches the alarm state cleanly until contamination genuinely subsides.
+
+\begin{table}[htbp]
+\caption{ThingsBoard Hysteresis Alarm Rules (\texttt{thingsboard/alarms/})}
+\label{tab:alarms}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{2.3cm}p{1.2cm}p{2.1cm}p{2.0cm}@{}}
+\toprule
+\textbf{Alarm Type} & \textbf{Severity} & \textbf{Create Condition} & \textbf{Clear Condition} \\
+\midrule
+High Turbidity      & Warning  & \texttt{turbidity\_ntu > 50}  & \texttt{turbidity\_ntu < 40} \\
+Gross Contamination & Critical & \texttt{turbidity\_ntu > 200} & \texttt{turbidity\_ntu < 150} \\
+pH Out of Range     & Critical & \texttt{ph < 6.5 OR ph > 8.5} & \texttt{6.7 <= ph <= 8.3} \\
+High TDS            & Critical & \texttt{tds\_ppm > 500}       & \texttt{tds\_ppm < 450} \\
+Supply Interruption & Major    & \texttt{flow\_lpm == 0} (60\,s) & \texttt{flow\_lpm > 0} \\
+Node Inactive       & Critical & \texttt{active == false}      & \texttt{active == true} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Operational Two-State Dashboard}
+The dashboard (\textit{JalSuraksha Municipal Operations}) implements all eight required widgets across a two-state drill-down layout:
+\begin{itemize}
+    \item \textbf{Fleet Overview (\texttt{default} state):} Designed around the five-second duty-officer triage rule, combining an OpenStreetMap GIS \textit{Node Map} (markers coloured by alarm severity), an \textit{Active-First Alarms} table (filtered to active issues by default with one-click cleared history), and a \textit{Fleet Health} entity table displaying live colour-coded \texttt{Turbidity}, \texttt{pH}, \texttt{TDS}, \texttt{Flow}, \texttt{RSSI}, and \texttt{Buffer Depth} pills. When a node becomes \texttt{Inactive}, its stale water-quality pills automatically turn muted grey to prevent outdated green readings from misleading operators.
+    \item \textbf{Node Detail (\texttt{node\_detail} state):} Clicking any map pin or table row drills down to that node's dynamic header, three custom 60-FPS SVG segmented dial gauges (\texttt{JalSuraksha Segmented Gauge} with $0$--$5$--$50$--$200$--$800\text{ NTU}$ segmented turbidity scaling), and two $30$-minute raw (\texttt{NONE} aggregation) dual-axis time-series charts showing intrusion curves and backfilled outage gaps.
+\end{itemize}
+
+\section{Resource and Risk Analysis}
+
+\subsection{Tool Justification and Production Firmware Migration}
+Python~3.13, \texttt{sqlite3}, \texttt{paho-mqtt}, and ThingsBoard Cloud enabled rapid validation of protocol semantics, SQLite WAL durability, and cloud rule evaluation without physical hardware bottlenecks. Transitioning from the Python simulator to production ESP32-S3 firmware (ESP-IDF / FreeRTOS) requires four concrete changes:
+\begin{enumerate}
+    \item Replacing \texttt{sensors.py} with I\textsuperscript{2}C reads from the 16-bit \texttt{ADS1115} ADC, 1-Wire polling of the \texttt{DS18B20}, hardware pulse-counter interrupts on the \texttt{YF-DN25}, and sequential \texttt{IRLZ44N} MOSFET probe gating to avoid cross-probe galvanic interference.
+    \item Replacing system clock calls with an external \texttt{DS3231} temperature-compensated RTC ($\pm 2\text{ ppm}$) to maintain accurate Unix-ms timestamps across multi-day cellular outages.
+    \item Replacing local disk SQLite with an SPI MicroSD-backed FATFS/SQLite port (or flash wear-leveled ring buffer) alongside ESP32-S3 deep-sleep wake timers ($15\text{ min}$ nominal, $1\text{ min}$ breach burst).
+    \item Replacing software `.env` tokens with hardware AES-256 NVS flash encryption, Secure Boot~V2, and ECDSA-signed dual-partition OTA updates.
+\end{enumerate}
+
+\subsection{Technical Risks and Mitigations}
+Table~\ref{tab:risks} summarizes six technical challenges encountered during implementation and their engineered mitigations.
+
+\begin{table}[htbp]
+\caption{Technical Risks Encountered and Implemented Mitigations}
+\label{tab:risks}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{2.1cm}p{2.7cm}p{3.0cm}@{}}
+\toprule
+\textbf{Risk Area} & \textbf{Observed Failure Mode} & \textbf{Mitigation Implemented} \\
+\midrule
+Connection drops & Broker kicks duplicate sessions or drops backhaul & Single active client per token; $2$--$60\text{ s}$ backoff + explicit state machine \\
+TLS certificates & Port 8883 fails without valid trust store & \texttt{ssl.PROTOCOL\_TLS\_CLIENT} with configurable \texttt{TB\_CA\_CERTS} \\
+Timestamp shift & Server stamps arrival time during replay & Explicit \texttt{\{"ts": ts\_ms, "values": \dots\}} JSON array payload \\
+Broker burst ceiling & ThingsBoard Cloud closes socket at $B \ge 15$ ($0\text{ msg/s}$) & Empirical batch sweep selects $B = 2$ ($12.06\text{ msg/s}$, $0\%$ drops) \\
+Alarm flapping & Rapid toggle near $50\text{ NTU}$ floods operator alerts & Dual create/clear hysteresis bands (e.g., $>50 / <40\text{ NTU}$) \\
+Edge clock drift & Unsynchronized local clock misorders backfill & Monotonic SQLite \texttt{id} tie-breaker + DS3231 RTC in hardware \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Discussion}
+
+\subsection{Data Visualisation and Alerting Evidence}
+Figs.~\ref{fig:tb_fleet} and~\ref{fig:tb_detail} illustrate the operational ThingsBoard views during live testing. On \textit{Fleet Overview}, inactive nodes (\texttt{Bidur-Node-02-TankerPoint} and \texttt{Bidur-Node-03-Tubewell}) immediately appear as red GIS markers, top-ranked active \texttt{Node Inactive} critical alarms, and muted grey telemetry pills, while healthy active nodes remain bright green. Drilling down into \textit{Node Detail} displays the dynamic node banner, smooth custom segmented dials, and unaggregated 30-minute dual-axis telemetry trends.
+
+\begin{figure}[htbp]
+\centering
+% Replace with your Fleet Overview screenshot (e.g., fleet_overview.png) before final PDF export
+\fbox{\parbox{0.92\linewidth}{\centering\vspace{1.2cm}\textit{[Insert Fleet Overview Screenshot Here: Node Map, Active Alarms, and Fleet Health Table with Greyed Inactive Nodes]}\vspace{1.2cm}}}
+\caption{ThingsBoard \textit{Fleet Overview} showing GIS markers coloured by severity, active-first alarms, and greyed stale readings for inactive nodes.}
+\label{fig:tb_fleet}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+% Replace with your Node Detail screenshot (e.g., node_detail.png) before final PDF export
+\fbox{\parbox{0.92\linewidth}{\centering\vspace{1.2cm}\textit{[Insert Node Detail Screenshot Here: Custom Gauges and 30-Min Dual-Axis Charts During Contamination/Backfill]}\vspace{1.2cm}}}
+\caption{ThingsBoard \textit{Node Detail} displaying custom 60-FPS segmented dials and 30-minute dual-axis contamination and supply-continuity trends.}
+\label{fig:tb_detail}
+\end{figure}
+
+\subsection{Outage-and-Backfill Resilience}
+Fig.~\ref{fig:outage} plots the $270$-sample end-to-end validation trace on \texttt{Bidur-Node-01-Reservoir} generated by \texttt{benchmark.py}. A silt/sewage intrusion injected at sample index $30$ drives turbidity to $>420\text{ NTU}$ while simultaneously depressing pH below $6.2$, followed by a realistic exponential washout. During the simulated cellular outage (samples $210$--$269$, shaded region), \texttt{SQLite Pending Rows} climbs linearly from $0$ to $60$ with zero blocked acquisitions or crashes. Upon link restoration, all $60$ queued records drain chronologically in $12.069\text{ s}$ ($4.97\text{ msg/s}$ at $B=5$) with original timestamps preserved.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{outage.png}
+\caption{Coupled turbidity/pH intrusion hydrograph and SQLite WAL buffer depth accumulation during a $60$-sample simulated cellular outage.}
+\label{fig:outage}
+\end{figure}
+
+\subsection{Quantitative Performance Measurement}
+Table~\ref{tab:metrics} summarizes the mandatory performance metrics recorded against \texttt{mqtt.eu.thingsboard.cloud:8883}. Across $n=210$ live QoS~1 messages (Fig.~\ref{fig:latency}), publish-to-PUBACK round-trip latency achieved a tight distribution with mean $159.41\text{ ms}$, median $159.0\text{ ms}$, P95 $162.0\text{ ms}$, and maximum $170.0\text{ ms}$. Across the full $270$-message run ($210$ live + $60$ outage-buffered), message delivery ratio reached $100.0\%$ ($270/270$ confirmed synced, $0$ evicted).
+
+\begin{table}[htbp]
+\caption{Mandatory Quantitative Performance Metrics}
+\label{tab:metrics}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{2.4cm}p{2.4cm}p{2.9cm}@{}}
+\toprule
+\textbf{Metric} & \textbf{Scope} & \textbf{Measured Result} \\
+\midrule
+End-to-end latency (QoS~1 PUBACK) & $n = 210$ live msgs & Mean $159.41\text{ ms}$, Med $159.0\text{ ms}$, P95 $162.0\text{ ms}$, Max $170.0\text{ ms}$ \\
+Message delivery ratio & $210$ live + $60$ outage & $270/270$ ($100.0\%$), $0$ evicted \\
+Buffer flush throughput & $B=5$ ($60$ rows) / $B=2$ ($100$ rows) & $4.97\text{ msg/s}$ ($B=5$); peak $12.06\text{ msg/s}$ ($B=2$) \\
+Recovery time & $60$ rows ($B=5$) / $100$ rows ($B=2$) & $12.069\text{ s}$ ($B=5$); $8.295\text{ s}$ ($B=2$) \\
+Alarm activation delay & $12$ threshold breaches (\texttt{High Turbidity}) & $12/12$ matched in ThingsBoard CSV; $11/12$ in $0\text{ s}$ bucket, $1/12$ in $1\text{ s}$ bucket (mean bucket delta $0.08\text{ s}$, sub-second activation) \\
+Data loss & Post-sync audit & $0$ pending / $0$ evicted ($0.0\%$ local loss); $12/12$ alarm events and $319/319$ exported continuity points verified \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{latency.png}
+\caption{Distribution of end-to-end MQTT/TLS (port 8883, QoS~1) publish-to-PUBACK latency across $n=210$ live messages.}
+\label{fig:latency}
+\end{figure}
+
+To determine the optimal replay batch size empirically, $100$ buffered records ($9$ keys/record) were flushed across $B \in \{1, 2, 4, 5, 8, 10, 15\}$ (Fig.~\ref{fig:throughput}, Table~\ref{tab:sweep}). Moving from single-record publish ($B=1$, $6.07\text{ msg/s}$, $16.471\text{ s}$) to $B=2$ nearly doubled flush throughput to $12.06\text{ msg/s}$ and halved recovery time to $8.295\text{ s}$ by amortizing per-publish MQTT round-trip overhead. Larger frames ($B=4$--$10$) yielded $4.46$--$6.56\text{ msg/s}$, while $B=15$ ($135$ data points in one MQTT frame) exceeded ThingsBoard Cloud's free-tier burst/payload limit, causing broker disconnects ($0.00\text{ msg/s}$). Consequently, \texttt{main.py} defaults to $B=2$ for cloud-hosted deployments.
+
+\begin{table}[htbp]
+\caption{Empirical Batch Size Sweep ($100$ Buffered Rows)}
+\label{tab:sweep}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+\textbf{Batch Size $B$} & \textbf{Data Points/Frame} & \textbf{Recovery Time (s)} & \textbf{Throughput (msg/s)} \\
+\midrule
+1  & 9   & 16.471 & 6.07 \\
+\textbf{2} & \textbf{18} & \textbf{8.295} & \textbf{12.06} \\
+4  & 36  & 15.242 & 6.56 \\
+5  & 45  & 19.897 & 5.03 \\
+8  & 72  & 22.447 & 4.46 \\
+10 & 90  & 18.159 & 5.51 \\
+15 & 135 & 10.117 (aborted) & 0.00 (broker limit) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{throughput.png}
+\caption{Empirical buffer flush throughput and recovery time across MQTT replay batch sizes ($100$ buffered records).}
+\label{fig:throughput}
+\end{figure}
+
+\subsection{Limitations}
+Three limitations govern operational interpretation:
+\begin{enumerate}
+    \item \textbf{Surrogate-Indicator Scope:} Physicochemical sensors (pH, turbidity, TDS) cannot detect \textit{E. coli} or viral pathogens directly \cite{who2022guidelines}; \textit{JalSuraksha} acts as a triage screening tool that prioritizes water points for mandatory microbiological field confirmation.
+    \item \textbf{Simulation-vs-Hardware Gap:} Virtualized Python execution runs on host compute with unlimited memory and wall-clock synchronization rather than a constrained ESP32-S3 with real ADC noise, DS3231 clock drift, and SIM7600G-H modem attach latency.
+    \item \textbf{Unvalidated Optical Fouling:} Long-term silt biofilm accumulation on the DFRobot SEN0189 turbidity lens requires empirical 14-day cleaning calibration curves in field trials.
+\end{enumerate}
+
+\section{Conclusion and Future Work}
+This work implemented, integrated, and empirically validated the software and cloud layers of \textit{JalSuraksha} for post-flood water quality monitoring in Bidur, Nepal. By combining a physically coupled multi-parameter edge simulator, a crash-safe SQLite WAL store-and-forward buffer with two-tier FIFO eviction, QoS~1 MQTT/TLS transport with exponential backoff, and a two-state ThingsBoard Cloud operational dashboard with hysteresis alarm rules and custom segmented gauges, the system reliably captures and backfills critical contamination events across cellular outages. Empirical evaluation established a $159.41\text{ ms}$ mean publish latency, $100.0\%$ delivery ratio across outages, and an optimal cloud replay batch size of $B=2$ ($12.06\text{ msg/s}$). Future work will port the Python state machine and SQLite ring-buffer semantics to ESP-IDF FreeRTOS firmware on physical ESP32-S3 hardware, integrate server-side Brown WQI rule-chain computation \cite{brown1970wqi}, and conduct field calibration in Bidur Municipality.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

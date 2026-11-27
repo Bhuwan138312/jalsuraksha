@@ -1,0 +1,75 @@
+{
+  "main_run": {
+    "node_name": "Bidur-Node-01-Reservoir",
+    "run_start_ms": 1795693745731,
+    "run_end_ms": 1795693852909,
+    "total_generated": 270,
+    "total_synced": 270,
+    "pending_remaining": 0,
+    "evicted": 0,
+    "delivery_ratio_pct": 100.0,
+    "latency_ms": {
+      "sample_count": 210,
+      "mean_ms": 159.41,
+      "median_ms": 159.0,
+      "p95_ms": 162.0,
+      "max_ms": 170.0
+    },
+    "outage_buffer_depth": 60,
+    "outage_flushed": 60,
+    "recovery_time_s": 12.069,
+    "flush_throughput_msg_s": 4.97
+  },
+  "batch_sweep": [
+    {
+      "batch_size": 1,
+      "buffer_depth": 100,
+      "recovery_time_s": 16.471,
+      "throughput_msg_s": 6.07
+    },
+    {
+      "batch_size": 2,
+      "buffer_depth": 100,
+      "recovery_time_s": 8.295,
+      "throughput_msg_s": 12.06
+    },
+    {
+      "batch_size": 4,
+      "buffer_depth": 100,
+      "recovery_time_s": 15.242,
+      "throughput_msg_s": 6.56
+    },
+    {
+      "batch_size": 5,
+      "buffer_depth": 100,
+      "recovery_time_s": 19.897,
+      "throughput_msg_s": 5.03
+    },
+    {
+      "batch_size": 8,
+      "buffer_depth": 100,
+      "recovery_time_s": 22.447,
+      "throughput_msg_s": 4.46
+    },
+    {
+      "batch_size": 10,
+      "buffer_depth": 100,
+      "recovery_time_s": 18.159,
+      "throughput_msg_s": 5.51
+    },
+    {
+      "batch_size": 15,
+      "buffer_depth": 100,
+      "recovery_time_s": 10.117,
+      "throughput_msg_s": 0.0
+    }
+  ],
+  "server_verification": {
+    "enabled": false,
+    "error": "HTTP 401"
+  },
+  "alarm_delay": {
+    "enabled": false,
+    "error": "HTTP 401"
+  }
+}
