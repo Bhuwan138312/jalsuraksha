@@ -1,8 +1,8 @@
 {
   "main_run": {
     "node_name": "Bidur-Node-01-Reservoir",
-    "run_start_ms": 1795693745731,
-    "run_end_ms": 1795693852909,
+    "run_start_ms": 1795772961232,
+    "run_end_ms": 1795773070524,
     "total_generated": 270,
     "total_synced": 270,
     "pending_remaining": 0,
@@ -10,66 +10,64 @@
     "delivery_ratio_pct": 100.0,
     "latency_ms": {
       "sample_count": 210,
-      "mean_ms": 159.41,
-      "median_ms": 159.0,
-      "p95_ms": 162.0,
-      "max_ms": 170.0
+      "mean_ms": 170.81,
+      "median_ms": 170.0,
+      "p95_ms": 178.0,
+      "max_ms": 180.0
     },
     "outage_buffer_depth": 60,
     "outage_flushed": 60,
-    "recovery_time_s": 12.069,
-    "flush_throughput_msg_s": 4.97
+    "recovery_time_s": 11.789,
+    "flush_throughput_msg_s": 5.09
   },
   "batch_sweep": [
     {
       "batch_size": 1,
       "buffer_depth": 100,
-      "recovery_time_s": 16.471,
-      "throughput_msg_s": 6.07
+      "recovery_time_s": 16.386,
+      "throughput_msg_s": 6.1
     },
     {
       "batch_size": 2,
       "buffer_depth": 100,
-      "recovery_time_s": 8.295,
-      "throughput_msg_s": 12.06
+      "recovery_time_s": 9.819,
+      "throughput_msg_s": 10.18
     },
     {
       "batch_size": 4,
       "buffer_depth": 100,
-      "recovery_time_s": 15.242,
-      "throughput_msg_s": 6.56
+      "recovery_time_s": 15.392,
+      "throughput_msg_s": 6.5
     },
     {
       "batch_size": 5,
       "buffer_depth": 100,
-      "recovery_time_s": 19.897,
+      "recovery_time_s": 19.895,
       "throughput_msg_s": 5.03
     },
     {
       "batch_size": 8,
       "buffer_depth": 100,
-      "recovery_time_s": 22.447,
-      "throughput_msg_s": 4.46
+      "recovery_time_s": 22.489,
+      "throughput_msg_s": 4.45
     },
     {
       "batch_size": 10,
       "buffer_depth": 100,
-      "recovery_time_s": 18.159,
-      "throughput_msg_s": 5.51
+      "recovery_time_s": 18.202,
+      "throughput_msg_s": 5.49
     },
     {
       "batch_size": 15,
       "buffer_depth": 100,
-      "recovery_time_s": 10.117,
+      "recovery_time_s": 10.12,
       "throughput_msg_s": 0.0
     }
   ],
   "server_verification": {
-    "enabled": false,
-    "error": "HTTP 401"
+    "enabled": false
   },
   "alarm_delay": {
-    "enabled": false,
-    "error": "HTTP 401"
+    "enabled": false
   }
 }

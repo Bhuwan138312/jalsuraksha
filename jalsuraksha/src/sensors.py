@@ -127,19 +127,30 @@ class VirtualEdgeNodeSimulator:
         self._interruptions: List[SupplyInterruption] = []
         self._sensor_offsets: Dict[str, float] = {}
         self._sensor_overrides: Dict[str, float] = {}
+        self._manual_wave: Dict[str, float] = {}
+
+    # (min_wave_std, rel_wave_std, jitter_ratio, lo, hi, decimals, keep_zero_exact)
+    _MANUAL_SPECS = {
+        "ph": (0.11, 0.0, 0.15, 0.0, 14.0, 2, False),
+        "turbidity_ntu": (2.5, 0.03, 0.15, 0.0, 1000.0, 1, True),
+        "tds_ppm": (7.0, 0.025, 0.15, 0.0, 2500.0, 0, True),
+        "water_temp_c": (0.30, 0.0, 0.15, 0.0, 50.0, 1, False),
+        "flow_lpm": (0.6, 0.04, 0.15, 0.0, 60.0, 1, True),
+    }
 
     def adjust_sensor(self, key: str, delta: float) -> None:
         """Add a persistent delta offset to a sensor parameter for live demo testing."""
         self._sensor_offsets[key] = self._sensor_offsets.get(key, 0.0) + delta
 
     def set_sensor_override(self, key: str, value: float) -> None:
-        """Pin a sensor parameter to a specific target value (still with tiny noise)."""
+        """Target a sensor parameter value with realistic ongoing fluctuation."""
         self._sensor_overrides[key] = value
 
     def clear_manual_controls(self) -> None:
         """Remove all manual offsets and overrides, returning to natural physics."""
         self._sensor_offsets.clear()
         self._sensor_overrides.clear()
+        self._manual_wave.clear()
 
     def trigger_intrusion(
         self,
@@ -246,29 +257,42 @@ class VirtualEdgeNodeSimulator:
             raw_flow = self.config.baseline_flow_lpm + self._flow_drift + flow_transient
             flow_lpm = round(max(1.0, min(24.0, raw_flow if flow_transient != 0.0 else max(8.0, min(18.0, raw_flow)))), 1)
 
-        # Apply any live interactive offsets/overrides while preserving decimal formatting
+        # Apply any live interactive offsets/overrides with smooth AR(1) rolling curves
         if self._sensor_offsets or self._sensor_overrides:
-            if "ph" in self._sensor_overrides:
-                ph = self._sensor_overrides["ph"] + self.rng.uniform(-0.02, 0.02)
-            ph = round(max(0.0, min(14.0, ph + self._sensor_offsets.get("ph", 0.0))), 2)
-
-            if "turbidity_ntu" in self._sensor_overrides:
-                turbidity_ntu = self._sensor_overrides["turbidity_ntu"] + self.rng.uniform(-0.5, 0.5)
-            turbidity_ntu = round(max(0.0, min(1000.0, turbidity_ntu + self._sensor_offsets.get("turbidity_ntu", 0.0))), 1)
-
-            if "tds_ppm" in self._sensor_overrides:
-                tds_ppm = self._sensor_overrides["tds_ppm"] + self.rng.uniform(-2.0, 2.0)
-            tds_ppm = round(max(0.0, min(2500.0, tds_ppm + self._sensor_offsets.get("tds_ppm", 0.0))), 0)
-
-            if "water_temp_c" in self._sensor_overrides:
-                water_temp_c = self._sensor_overrides["water_temp_c"] + self.rng.uniform(-0.1, 0.1)
-            water_temp_c = round(max(0.0, min(50.0, water_temp_c + self._sensor_offsets.get("water_temp_c", 0.0))), 1)
-
-            if "flow_lpm" in self._sensor_overrides:
-                flow_lpm = self._sensor_overrides["flow_lpm"]
-            flow_lpm = round(max(0.0, min(60.0, flow_lpm + self._sensor_offsets.get("flow_lpm", 0.0))), 1)
-            if self._sensor_offsets or self._sensor_overrides:
-                active_labels.append("manual_adjust")
+            computed = {
+                "ph": ph,
+                "turbidity_ntu": turbidity_ntu,
+                "tds_ppm": tds_ppm,
+                "water_temp_c": water_temp_c,
+                "flow_lpm": flow_lpm,
+            }
+            rho = 0.88
+            ar_innovation_scale = math.sqrt(1.0 - rho * rho)
+            for key, (min_std, rel_std, jitter_ratio, lo, hi, dec, zero_exact) in self._MANUAL_SPECS.items():
+                val = computed[key]
+                target = self._sensor_overrides.get(key)
+                if target is not None:
+                    if zero_exact and target <= 0.0:
+                        val = 0.0
+                    else:
+                        wave_std = max(min_std, abs(target) * rel_std)
+                        prev_wave = self._manual_wave.get(key, 0.0)
+                        wave = self._ar1_step(prev_wave, rho, wave_std * ar_innovation_scale, self.rng)
+                        # Softly bound wander to +-2.2*wave_std so values stay naturally centered
+                        wave = max(-2.2 * wave_std, min(2.2 * wave_std, wave))
+                        self._manual_wave[key] = wave
+                        val = target + wave + self.rng.gauss(0.0, wave_std * jitter_ratio)
+                val += self._sensor_offsets.get(key, 0.0)
+                min_clamp = 0.1 if (target is not None and zero_exact and target > 0.0 and lo == 0.0) else lo
+                computed[key] = round(max(min_clamp, min(hi, val)), dec)
+            ph, turbidity_ntu, tds_ppm, water_temp_c, flow_lpm = (
+                computed["ph"],
+                computed["turbidity_ntu"],
+                computed["tds_ppm"],
+                computed["water_temp_c"],
+                computed["flow_lpm"],
+            )
+            active_labels.append("manual_adjust")
 
         values: Dict[str, float] = {
             "ph": ph,
