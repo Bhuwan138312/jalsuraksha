@@ -30,7 +30,60 @@
         }
       }
     },
-    "filters": {},
+    "filters": {
+      "f1000001-0000-4000-8000-000000000001": {
+        "id": "f1000001-0000-4000-8000-000000000001",
+        "filter": "Inactive Nodes",
+        "keyFilters": [
+          {
+            "key": {
+              "type": "ATTRIBUTE",
+              "key": "active"
+            },
+            "valueType": "BOOLEAN",
+            "predicates": [
+              {
+                "keyFilterPredicate": {
+                  "operation": "EQUAL",
+                  "value": {
+                    "defaultValue": false,
+                    "dynamicValue": null
+                  },
+                  "type": "BOOLEAN"
+                }
+              }
+            ]
+          }
+        ],
+        "editable": true
+      },
+      "f2000002-0000-4000-8000-000000000002": {
+        "id": "f2000002-0000-4000-8000-000000000002",
+        "filter": "Active Nodes",
+        "keyFilters": [
+          {
+            "key": {
+              "type": "ATTRIBUTE",
+              "key": "active"
+            },
+            "valueType": "BOOLEAN",
+            "predicates": [
+              {
+                "keyFilterPredicate": {
+                  "operation": "EQUAL",
+                  "value": {
+                    "defaultValue": true,
+                    "dynamicValue": null
+                  },
+                  "type": "BOOLEAN"
+                }
+              }
+            ]
+          }
+        ],
+        "editable": true
+      }
+    },
     "widgets": {
       "b16bdcb9-7dca-43c1-b483-662c61131cef": {
         "id": "b16bdcb9-7dca-43c1-b483-662c61131cef",
@@ -362,7 +415,7 @@
                   "color": "#4caf50",
                   "settings": {
                     "useCellContentFunction": true,
-                    "cellContentFunction": "if (!value) return '\u2014'; const m = Math.round((Date.now() - value) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';",
+                    "cellContentFunction": "if (!value) return '—'; const m = Math.round((Date.now() - value) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';",
                     "columnWidth": "180px"
                   }
                 },
@@ -391,7 +444,7 @@
                     "cellStyleFunction": "",
                     "useCellContentFunction": true,
                     "useCellContentFunctionOnExport": true,
-                    "cellContentFunction": "if (value === undefined || value === null) return '\u2014';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' NTU</span>';\r\nconst c = v > 200 ? '#D12730' : v > 50 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' NTU</span>';",
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' NTU</span>';\r\nconst c = v > 200 ? '#D12730' : v > 50 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' NTU</span>';",
                     "defaultColumnVisibility": "visible",
                     "columnSelectionToDisplay": "enabled",
                     "columnExportOption": "onlyVisible",
@@ -415,7 +468,7 @@
                     "cellStyleFunction": "",
                     "useCellContentFunction": true,
                     "useCellContentFunctionOnExport": true,
-                    "cellContentFunction": "if (value === undefined || value === null) return '\u2014';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(2) + '</span>';\r\nconst c = (v < 6.5 || v > 8.5) ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(2) + '</span>';",
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(2) + '</span>';\r\nconst c = (v < 6.5 || v > 8.5) ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(2) + '</span>';",
                     "defaultColumnVisibility": "visible",
                     "columnSelectionToDisplay": "enabled",
                     "columnExportOption": "onlyVisible",
@@ -441,7 +494,7 @@
                     "cellStyleFunction": "",
                     "useCellContentFunction": true,
                     "useCellContentFunctionOnExport": true,
-                    "cellContentFunction": "if (value === undefined || value === null) return '\u2014';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + Math.round(v) + ' ppm</span>';\r\nconst c = v > 500 ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + Math.round(v) + ' ppm</span>';",
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + Math.round(v) + ' ppm</span>';\r\nconst c = v > 500 ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + Math.round(v) + ' ppm</span>';",
                     "defaultColumnVisibility": "visible",
                     "columnSelectionToDisplay": "enabled",
                     "columnExportOption": "onlyVisible",
@@ -466,7 +519,7 @@
                     "cellStyleFunction": "",
                     "useCellContentFunction": true,
                     "useCellContentFunctionOnExport": true,
-                    "cellContentFunction": "if (value === undefined || value === null) return '\u2014';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' L/m</span>';\r\nconst c = v <= 0 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' L/m</span>';",
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' L/m</span>';\r\nconst c = v <= 0 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' L/m</span>';",
                     "defaultColumnVisibility": "visible",
                     "columnSelectionToDisplay": "enabled",
                     "columnExportOption": "onlyVisible",
@@ -719,7 +772,7 @@
                   "settings": {
                     "yAxisId": "default"
                   },
-                  "units": "\u00b0C",
+                  "units": "°C",
                   "decimals": 1
                 },
                 {
@@ -768,7 +821,7 @@
                 "order": 0,
                 "position": "left",
                 "show": true,
-                "label": "Temperature (\u00b0C)",
+                "label": "Temperature (°C)",
                 "min": 14,
                 "max": 26,
                 "decimals": 1
@@ -961,8 +1014,8 @@
       "29d53a2b-032d-bed2-ab52-4ae7ac26331a": {
         "typeFullFqn": "system.cards.html_value_card",
         "type": "latest",
-        "sizeX": 7.5,
-        "sizeY": 3,
+        "sizeX": 18,
+        "sizeY": 1,
         "config": {
           "datasources": [
             {
@@ -1000,14 +1053,18 @@
           "backgroundColor": "#fff",
           "color": "rgba(0, 0, 0, 0.87)",
           "padding": "0px",
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
           "settings": {
             "cardHtml": "<div class=\"node-hdr\"><span class=\"node-name\">${entityName}</span><span class=\"node-pill ${statusClass}\">${statusText}</span></div>",
-            "cardCss": ".node-hdr { display: flex; align-items: center; gap: 12px; padding: 6px 10px; }\n.node-name { font-size: 20px; font-weight: 700; color: #0f172a; }\n.node-pill { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #e2e8f0; color: #475569; }\n.node-pill.tb-on { background: #dcfce7; color: #15803d; }\n.node-pill.tb-off { background: #fee2e2; color: #dc2626; }\n"
+            "cardCss": ".node-hdr { display: flex; align-items: center; gap: 12px; padding: 6px 14px; width: 100%; box-sizing: border-box; }\n.node-name { font-size: 20px; font-weight: 700; color: #0f172a; }\n.node-pill { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #e2e8f0; color: #475569; }\n.node-pill.tb-on { background: #dcfce7; color: #15803d; }\n.node-pill.tb-off { background: #fee2e2; color: #dc2626; }\n"
           },
-          "title": "HTML Value Card",
+          "title": "Node Header",
           "dropShadow": false,
-          "enableFullscreen": true,
-          "widgetStyle": {},
+          "enableFullscreen": false,
+          "enableDataExport": false,
           "titleStyle": {
             "fontSize": "16px",
             "fontWeight": 400
@@ -1018,6 +1075,1256 @@
         "row": 0,
         "col": 0,
         "id": "29d53a2b-032d-bed2-ab52-4ae7ac26331a"
+      },
+      "7e4a9c10-1b2c-4d3e-8f5a-6b7c8d9e0f12": {
+        "typeFullFqn": "system.cards.html_value_card",
+        "type": "latest",
+        "sizeX": 6,
+        "sizeY": 1,
+        "config": {
+          "datasources": [
+            {
+              "type": "entity",
+              "name": "",
+              "entityAliasId": "865d2950-9385-40c0-8397-9b934bf92ccc",
+              "dataKeys": [
+                {
+                  "name": "rssi",
+                  "type": "timeseries",
+                  "label": "rssiVal",
+                  "color": "#10B981",
+                  "settings": {},
+                  "postFuncBody": "return (value === undefined || value === null) ? '--' : Math.round(Number(value));",
+                  "usePostProcessing": true,
+                  "decimals": 0
+                },
+                {
+                  "name": "rssi",
+                  "type": "timeseries",
+                  "label": "rssiClass",
+                  "color": "#10B981",
+                  "settings": {},
+                  "postFuncBody": "const v = Number(value); if (isNaN(v)) return 'sig-off'; if (v >= -85) return 'sig-good'; if (v >= -105) return 'sig-warn'; return 'sig-off';",
+                  "usePostProcessing": true
+                },
+                {
+                  "name": "rssi",
+                  "type": "timeseries",
+                  "label": "rssiLabel",
+                  "color": "#10B981",
+                  "settings": {},
+                  "postFuncBody": "const v = Number(value); if (isNaN(v)) return 'No Signal'; if (v >= -85) return 'Strong'; if (v >= -105) return 'Weak'; return 'Lost';",
+                  "usePostProcessing": true
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              }
+            }
+          ],
+          "showTitle": false,
+          "backgroundColor": "#fff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "settings": {
+            "cardHtml": "<div class=\"sig-wrap ${rssiClass}\"><span class=\"sig-dot\"></span><span class=\"sig-title\">Signal</span><span class=\"sig-val\">${rssiVal} dBm</span><span class=\"sig-tag\">${rssiLabel}</span></div>",
+            "cardCss": ".sig-wrap { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 14px; width: 100%; height: 100%; box-sizing: border-box; font-size: 14px; }\n.sig-dot { width: 9px; height: 9px; border-radius: 50%; background: #94a3b8; flex-shrink: 0; }\n.sig-title { color: #64748b; font-weight: 600; }\n.sig-val { color: #0f172a; font-weight: 700; }\n.sig-tag { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }\n.sig-wrap.sig-good .sig-dot { background: #16a34a; }\n.sig-wrap.sig-good .sig-tag { background: #dcfce7; color: #15803d; }\n.sig-wrap.sig-warn .sig-dot { background: #d97706; }\n.sig-wrap.sig-warn .sig-tag { background: #fef3c7; color: #b45309; }\n.sig-wrap.sig-off .sig-dot { background: #dc2626; }\n.sig-wrap.sig-off .sig-tag { background: #fee2e2; color: #dc2626; }\n"
+          },
+          "title": "Signal Strength",
+          "dropShadow": false,
+          "enableFullscreen": false,
+          "enableDataExport": false,
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {},
+          "decimals": 0
+        },
+        "row": 0,
+        "col": 18,
+        "id": "7e4a9c10-1b2c-4d3e-8f5a-6b7c8d9e0f12"
+      },
+      "b96ed9f7-be5f-29c2-d719-45a830a777ed": {
+        "id": "b96ed9f7-be5f-29c2-d719-45a830a777ed",
+        "typeFullFqn": "system.cards.html_value_card",
+        "type": "latest",
+        "sizeX": 6,
+        "sizeY": 1,
+        "config": {
+          "datasources": [
+            {
+              "type": "entityCount",
+              "name": "Total Sites",
+              "entityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+              "dataKeys": [
+                {
+                  "name": "count",
+                  "type": "count",
+                  "label": "cnt",
+                  "color": "#10B981",
+                  "decimals": 0,
+                  "settings": {},
+                  "postFuncBody": "return (value === undefined || value === null) ? 0 : Math.round(Number(value));",
+                  "usePostProcessing": true
+                }
+              ]
+            }
+          ],
+          "decimals": 0,
+          "showTitle": false,
+          "backgroundColor": "#ffffff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "settings": {
+            "cardHtml": "<div id=\"kpiClick\" (click)=\"ctx.actionsApi.elementClick($event)\" class=\"kpi-btn kpi-total\"><span class=\"kpi-lbl\">Total Sites</span><span class=\"kpi-num\">${cnt}</span></div>",
+            "cardCss": ".kpi-btn { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; width:100%; height:100%; box-sizing:border-box; cursor:pointer; border-left:4px solid #2563eb; border-radius:8px; transition:background 0.15s ease; }\n.kpi-btn:hover { background:#f8fafc; }\n.kpi-lbl { font-size:13px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:0.4px; }\n.kpi-num { font-size:24px; font-weight:800; color:#2563eb; }\n.kpi-btn.kpi-active { border-left-color:#16a34a; }\n.kpi-btn.kpi-active .kpi-num { color:#16a34a; }\n.kpi-btn.kpi-inactive { border-left-color:#f59e0b; }\n.kpi-btn.kpi-inactive .kpi-num { color:#d97706; }\n.kpi-btn.kpi-alarm { border-left-color:#ef4444; }\n.kpi-btn.kpi-alarm .kpi-num { color:#dc2626; }\n"
+          },
+          "title": "Total Sites",
+          "dropShadow": false,
+          "enableFullscreen": false,
+          "enableDataExport": false,
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {
+            "elementClick": [
+              {
+                "name": "kpiClick",
+                "icon": "map",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "default",
+                "setEntityId": false,
+                "stateEntityParamName": null,
+                "openInSeparateDialog": false,
+                "openInPopover": false,
+                "id": "ae7ec2dc-c431-5b6b-adff-6fab46380815"
+              }
+            ],
+            "cardClick": [
+              {
+                "name": "Total Sites",
+                "icon": "map",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "default",
+                "setEntityId": false,
+                "stateEntityParamName": null,
+                "openInSeparateDialog": false,
+                "openInPopover": false,
+                "id": "53440f03-b499-5627-b309-eef47cb3078f"
+              }
+            ]
+          }
+        },
+        "row": 0,
+        "col": 0
+      },
+      "5a1d60c4-f6fa-30a0-8a5d-df9cb99783d0": {
+        "id": "5a1d60c4-f6fa-30a0-8a5d-df9cb99783d0",
+        "typeFullFqn": "system.cards.html_value_card",
+        "type": "latest",
+        "sizeX": 6,
+        "sizeY": 1,
+        "config": {
+          "datasources": [
+            {
+              "type": "entityCount",
+              "name": "Inactive Sites",
+              "entityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+              "filterId": "f1000001-0000-4000-8000-000000000001",
+              "dataKeys": [
+                {
+                  "name": "count",
+                  "type": "count",
+                  "label": "cnt",
+                  "color": "#10B981",
+                  "decimals": 0,
+                  "settings": {},
+                  "postFuncBody": "return (value === undefined || value === null) ? 0 : Math.round(Number(value));",
+                  "usePostProcessing": true
+                }
+              ]
+            }
+          ],
+          "decimals": 0,
+          "showTitle": false,
+          "backgroundColor": "#ffffff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "settings": {
+            "cardHtml": "<div id=\"kpiClick\" (click)=\"ctx.actionsApi.elementClick($event)\" class=\"kpi-btn kpi-inactive\"><span class=\"kpi-lbl\">Inactive Sites</span><span class=\"kpi-num\">${cnt}</span></div>",
+            "cardCss": ".kpi-btn { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; width:100%; height:100%; box-sizing:border-box; cursor:pointer; border-left:4px solid #2563eb; border-radius:8px; transition:background 0.15s ease; }\n.kpi-btn:hover { background:#f8fafc; }\n.kpi-lbl { font-size:13px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:0.4px; }\n.kpi-num { font-size:24px; font-weight:800; color:#2563eb; }\n.kpi-btn.kpi-active { border-left-color:#16a34a; }\n.kpi-btn.kpi-active .kpi-num { color:#16a34a; }\n.kpi-btn.kpi-inactive { border-left-color:#f59e0b; }\n.kpi-btn.kpi-inactive .kpi-num { color:#d97706; }\n.kpi-btn.kpi-alarm { border-left-color:#ef4444; }\n.kpi-btn.kpi-alarm .kpi-num { color:#dc2626; }\n"
+          },
+          "title": "Inactive Sites",
+          "dropShadow": false,
+          "enableFullscreen": false,
+          "enableDataExport": false,
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {
+            "elementClick": [
+              {
+                "name": "kpiClick",
+                "icon": "map",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "inactive_sites",
+                "setEntityId": false,
+                "stateEntityParamName": null,
+                "openInSeparateDialog": false,
+                "openInPopover": false,
+                "id": "e668426d-3cca-5713-8f4f-c76ff05abf71"
+              }
+            ],
+            "cardClick": [
+              {
+                "name": "Inactive Sites",
+                "icon": "map",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "inactive_sites",
+                "setEntityId": false,
+                "stateEntityParamName": null,
+                "openInSeparateDialog": false,
+                "openInPopover": false,
+                "id": "e16dc243-2c87-5676-8441-93462059e8bc"
+              }
+            ]
+          }
+        },
+        "row": 0,
+        "col": 0
+      },
+      "b9505e1d-bada-a320-c88a-6752b56d873a": {
+        "id": "b9505e1d-bada-a320-c88a-6752b56d873a",
+        "typeFullFqn": "system.cards.html_value_card",
+        "type": "latest",
+        "sizeX": 6,
+        "sizeY": 1,
+        "config": {
+          "datasources": [
+            {
+              "type": "alarmCount",
+              "name": "Active Alarms",
+              "entityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              },
+              "dataKeys": [
+                {
+                  "name": "count",
+                  "type": "count",
+                  "label": "cnt",
+                  "color": "#10B981",
+                  "decimals": 0,
+                  "settings": {},
+                  "postFuncBody": "return (value === undefined || value === null) ? 0 : Math.round(Number(value));",
+                  "usePostProcessing": true
+                }
+              ]
+            }
+          ],
+          "decimals": 0,
+          "showTitle": false,
+          "backgroundColor": "#ffffff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "settings": {
+            "cardHtml": "<div id=\"kpiClick\" (click)=\"ctx.actionsApi.elementClick($event)\" class=\"kpi-btn kpi-alarm\"><span class=\"kpi-lbl\">Active Alarms</span><span class=\"kpi-num\">${cnt}</span></div>",
+            "cardCss": ".kpi-btn { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; width:100%; height:100%; box-sizing:border-box; cursor:pointer; border-left:4px solid #2563eb; border-radius:8px; transition:background 0.15s ease; }\n.kpi-btn:hover { background:#f8fafc; }\n.kpi-lbl { font-size:13px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:0.4px; }\n.kpi-num { font-size:24px; font-weight:800; color:#2563eb; }\n.kpi-btn.kpi-active { border-left-color:#16a34a; }\n.kpi-btn.kpi-active .kpi-num { color:#16a34a; }\n.kpi-btn.kpi-inactive { border-left-color:#f59e0b; }\n.kpi-btn.kpi-inactive .kpi-num { color:#d97706; }\n.kpi-btn.kpi-alarm { border-left-color:#ef4444; }\n.kpi-btn.kpi-alarm .kpi-num { color:#dc2626; }\n"
+          },
+          "title": "Active Alarms",
+          "dropShadow": false,
+          "enableFullscreen": false,
+          "enableDataExport": false,
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {
+            "elementClick": [
+              {
+                "name": "kpiClick",
+                "icon": "map",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "active_sites",
+                "setEntityId": false,
+                "stateEntityParamName": null,
+                "openInSeparateDialog": false,
+                "openInPopover": false,
+                "id": "54797b89-fb62-5d7a-91ae-9b1d6295b8db"
+              }
+            ],
+            "cardClick": [
+              {
+                "name": "Active Alarms",
+                "icon": "map",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "active_sites",
+                "setEntityId": false,
+                "stateEntityParamName": null,
+                "openInSeparateDialog": false,
+                "openInPopover": false,
+                "id": "930cd734-8c44-5fa3-b488-4fbb1a441882"
+              }
+            ]
+          }
+        },
+        "row": 0,
+        "col": 0
+      },
+      "b16bdcb9-7dca-43c1-b483-662c61131ce1": {
+        "id": "b16bdcb9-7dca-43c1-b483-662c61131ce1",
+        "type": "latest",
+        "typeFullFqn": "system.map",
+        "config": {
+          "title": "Node Map (Inactive Sites)",
+          "showTitle": true,
+          "configMode": "basic",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "datasources": [],
+          "enableFullscreen": false,
+          "settings": {
+            "mapType": "geoMap",
+            "layers": [
+              {
+                "label": "{i18n:widgets.maps.layer.roadmap}",
+                "provider": "openfreemap",
+                "layerType": "bright"
+              },
+              {
+                "label": "{i18n:widgets.maps.layer.satellite}",
+                "provider": "openstreet",
+                "layerType": "Esri.WorldImagery"
+              },
+              {
+                "label": "{i18n:widgets.maps.layer.hybrid}",
+                "provider": "openstreet",
+                "layerType": "Esri.WorldImagery",
+                "referenceLayer": "openstreetmap_hybrid"
+              }
+            ],
+            "markers": [
+              {
+                "dsType": "entity",
+                "dsEntityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+                "xKey": {
+                  "name": "latitude",
+                  "type": "timeseries",
+                  "label": "latitude",
+                  "settings": {}
+                },
+                "yKey": {
+                  "name": "longitude",
+                  "type": "timeseries",
+                  "label": "longitude",
+                  "settings": {}
+                },
+                "markerType": "icon",
+                "markerIcon": {
+                  "icon": "place",
+                  "color": {
+                    "type": "function",
+                    "color": "#307FE5",
+                    "colorFunction": "if (data.active === false || data.active === 'false') return '#64748B'; var turb = data.turbidity_ntu !== undefined && data.turbidity_ntu !== null ? Number(data.turbidity_ntu) : 0; var ph = data.ph !== undefined && data.ph !== null ? Number(data.ph) : 7.0; var tds = data.tds_ppm !== undefined && data.tds_ppm !== null ? Number(data.tds_ppm) : 0; var flow = data.flow_lpm !== undefined && data.flow_lpm !== null ? Number(data.flow_lpm) : 10; if (turb > 200 || ph < 6.5 || ph > 8.5 || tds > 500) return '#EF4444'; if (turb > 50 || flow <= 0) return '#F59E0B'; return '#10B981';"
+                  }
+                },
+                "click": {
+                  "type": "openDashboardState",
+                  "targetDashboardStateId": "node_detail",
+                  "setEntityId": true,
+                  "openInSeparateDialog": false,
+                  "openInPopover": false
+                },
+                "label": {
+                  "show": false
+                },
+                "additionalDataKeys": [
+                  {
+                    "name": "active",
+                    "type": "attribute",
+                    "label": "active",
+                    "settings": {}
+                  },
+                  {
+                    "name": "ph",
+                    "type": "timeseries",
+                    "label": "ph",
+                    "settings": {}
+                  },
+                  {
+                    "name": "turbidity_ntu",
+                    "type": "timeseries",
+                    "label": "turbidity_ntu",
+                    "settings": {}
+                  },
+                  {
+                    "name": "tds_ppm",
+                    "type": "timeseries",
+                    "label": "tds_ppm",
+                    "settings": {}
+                  },
+                  {
+                    "name": "flow_lpm",
+                    "type": "timeseries",
+                    "label": "flow_lpm",
+                    "settings": {}
+                  }
+                ],
+                "tooltip": {
+                  "show": true,
+                  "type": "pattern",
+                  "pattern": "<b>${entityName}</b><br/>Status: ${active}<br/>pH: ${ph}<br/>Turbidity: ${turbidity_ntu} NTU<br/>TDS: ${tds_ppm} ppm",
+                  "trigger": "hover"
+                },
+                "dsFilterId": "f1000001-0000-4000-8000-000000000001"
+              }
+            ],
+            "polygons": [],
+            "circles": [],
+            "mapActionButtons": [],
+            "fitMapBounds": true
+          },
+          "enableDataExport": false
+        },
+        "sizeX": 12,
+        "sizeY": 10
+      },
+      "7ccad924-e6dc-4718-b7be-648fd8228a31": {
+        "id": "7ccad924-e6dc-4718-b7be-648fd8228a31",
+        "type": "latest",
+        "typeFullFqn": "system.cards.entities_table",
+        "config": {
+          "title": "Inactive Sites",
+          "showTitle": true,
+          "configMode": "advanced",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+              "dataKeys": [
+                {
+                  "name": "name",
+                  "type": "entityField",
+                  "label": "Node Name",
+                  "color": "#2196f3",
+                  "settings": {
+                    "columnWidth": "200px"
+                  }
+                },
+                {
+                  "name": "lastActivityTime",
+                  "type": "attribute",
+                  "label": "Last Activity Time",
+                  "color": "#4caf50",
+                  "settings": {
+                    "useCellContentFunction": true,
+                    "cellContentFunction": "if (!value) return '—'; const m = Math.round((Date.now() - value) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';",
+                    "columnWidth": "180px"
+                  }
+                },
+                {
+                  "name": "active",
+                  "type": "attribute",
+                  "label": "Status",
+                  "color": "#f44336",
+                  "settings": {
+                    "useCellContentFunction": true,
+                    "cellContentFunction": "const on = value === true || value === 'true'; const c = on ? '#2E7D32' : '#D12730'; return '<span style=\"padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; color: ' + c + '; background: color-mix(in srgb, ' + c + ' 14%, transparent);\">' + (on ? 'Active' : 'Inactive') + '</span>';",
+                    "columnWidth": "140px"
+                  }
+                },
+                {
+                  "name": "turbidity_ntu",
+                  "type": "timeseries",
+                  "label": "Turbidity",
+                  "color": "#1d4ed8",
+                  "units": "NTU",
+                  "decimals": 1,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "130px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' NTU</span>';\r\nconst c = v > 200 ? '#D12730' : v > 50 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' NTU</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "ph",
+                  "type": "timeseries",
+                  "label": "pH",
+                  "color": "#059669",
+                  "decimals": 2,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "100px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(2) + '</span>';\r\nconst c = (v < 6.5 || v > 8.5) ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(2) + '</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "units": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "tds_ppm",
+                  "type": "timeseries",
+                  "label": "TDS",
+                  "color": "#d97706",
+                  "units": "ppm",
+                  "decimals": 0,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "115px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + Math.round(v) + ' ppm</span>';\r\nconst c = v > 500 ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + Math.round(v) + ' ppm</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "flow_lpm",
+                  "type": "timeseries",
+                  "label": "Flow",
+                  "color": "#7c3aed",
+                  "units": "L/m",
+                  "decimals": 1,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "110px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' L/m</span>';\r\nconst c = v <= 0 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' L/m</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "rssi",
+                  "type": "timeseries",
+                  "label": "RSSI",
+                  "color": "#ffc107",
+                  "settings": {
+                    "columnWidth": "120px",
+                    "tbAiAlign": "right"
+                  },
+                  "units": "dBm",
+                  "decimals": 0
+                },
+                {
+                  "name": "buffer_depth",
+                  "type": "timeseries",
+                  "label": "Buffer Depth",
+                  "color": "#9c27b0",
+                  "settings": {
+                    "columnWidth": "140px",
+                    "tbAiAlign": "right"
+                  },
+                  "decimals": 0
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              },
+              "filterId": "f1000001-0000-4000-8000-000000000001"
+            }
+          ],
+          "enableFullscreen": false,
+          "settings": {
+            "enableSearch": true,
+            "displayPagination": true,
+            "defaultPageSize": 10,
+            "displayEntityName": false,
+            "displayEntityLabel": false,
+            "displayEntityType": false,
+            "defaultSortOrder": "Node Name"
+          },
+          "actions": {
+            "rowClick": [
+              {
+                "id": "0e66b871-fee5-457a-bf87-fcfa9f1fde7e",
+                "name": "Open details",
+                "icon": "open_in_new",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "node_detail",
+                "setEntityId": true
+              }
+            ]
+          },
+          "widgetCss": "/* tb-ai-align:start */\n.mat-mdc-cell.mat-column-def3 { text-align: right; }\n.mat-mdc-header-cell.mat-column-def3 .mat-sort-header-container { flex-direction: row-reverse; }\n.mat-mdc-cell.mat-column-def4 { text-align: right; }\n.mat-mdc-header-cell.mat-column-def4 .mat-sort-header-container { flex-direction: row-reverse; }\n/* tb-ai-align:end */",
+          "enableDataExport": true
+        },
+        "sizeX": 24,
+        "sizeY": 8
+      },
+      "b16bdcb9-7dca-43c1-b483-662c61131ce2": {
+        "id": "b16bdcb9-7dca-43c1-b483-662c61131ce2",
+        "type": "latest",
+        "typeFullFqn": "system.map",
+        "config": {
+          "title": "Node Map (Active Sites)",
+          "showTitle": true,
+          "configMode": "basic",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "datasources": [],
+          "enableFullscreen": false,
+          "settings": {
+            "mapType": "geoMap",
+            "layers": [
+              {
+                "label": "{i18n:widgets.maps.layer.roadmap}",
+                "provider": "openfreemap",
+                "layerType": "bright"
+              },
+              {
+                "label": "{i18n:widgets.maps.layer.satellite}",
+                "provider": "openstreet",
+                "layerType": "Esri.WorldImagery"
+              },
+              {
+                "label": "{i18n:widgets.maps.layer.hybrid}",
+                "provider": "openstreet",
+                "layerType": "Esri.WorldImagery",
+                "referenceLayer": "openstreetmap_hybrid"
+              }
+            ],
+            "markers": [
+              {
+                "dsType": "entity",
+                "dsEntityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+                "xKey": {
+                  "name": "latitude",
+                  "type": "timeseries",
+                  "label": "latitude",
+                  "settings": {}
+                },
+                "yKey": {
+                  "name": "longitude",
+                  "type": "timeseries",
+                  "label": "longitude",
+                  "settings": {}
+                },
+                "markerType": "icon",
+                "markerIcon": {
+                  "icon": "place",
+                  "color": {
+                    "type": "function",
+                    "color": "#307FE5",
+                    "colorFunction": "if (data.active === false || data.active === 'false') return '#64748B'; var turb = data.turbidity_ntu !== undefined && data.turbidity_ntu !== null ? Number(data.turbidity_ntu) : 0; var ph = data.ph !== undefined && data.ph !== null ? Number(data.ph) : 7.0; var tds = data.tds_ppm !== undefined && data.tds_ppm !== null ? Number(data.tds_ppm) : 0; var flow = data.flow_lpm !== undefined && data.flow_lpm !== null ? Number(data.flow_lpm) : 10; if (turb > 200 || ph < 6.5 || ph > 8.5 || tds > 500) return '#EF4444'; if (turb > 50 || flow <= 0) return '#F59E0B'; return '#10B981';"
+                  }
+                },
+                "click": {
+                  "type": "openDashboardState",
+                  "targetDashboardStateId": "node_detail",
+                  "setEntityId": true,
+                  "openInSeparateDialog": false,
+                  "openInPopover": false
+                },
+                "label": {
+                  "show": false
+                },
+                "additionalDataKeys": [
+                  {
+                    "name": "active",
+                    "type": "attribute",
+                    "label": "active",
+                    "settings": {}
+                  },
+                  {
+                    "name": "ph",
+                    "type": "timeseries",
+                    "label": "ph",
+                    "settings": {}
+                  },
+                  {
+                    "name": "turbidity_ntu",
+                    "type": "timeseries",
+                    "label": "turbidity_ntu",
+                    "settings": {}
+                  },
+                  {
+                    "name": "tds_ppm",
+                    "type": "timeseries",
+                    "label": "tds_ppm",
+                    "settings": {}
+                  },
+                  {
+                    "name": "flow_lpm",
+                    "type": "timeseries",
+                    "label": "flow_lpm",
+                    "settings": {}
+                  }
+                ],
+                "tooltip": {
+                  "show": true,
+                  "type": "pattern",
+                  "pattern": "<b>${entityName}</b><br/>Status: ${active}<br/>pH: ${ph}<br/>Turbidity: ${turbidity_ntu} NTU<br/>TDS: ${tds_ppm} ppm",
+                  "trigger": "hover"
+                },
+                "dsFilterId": "f2000002-0000-4000-8000-000000000002"
+              }
+            ],
+            "polygons": [],
+            "circles": [],
+            "mapActionButtons": [],
+            "fitMapBounds": true
+          },
+          "enableDataExport": false
+        },
+        "sizeX": 12,
+        "sizeY": 10
+      },
+      "7ccad924-e6dc-4718-b7be-648fd8228a32": {
+        "id": "7ccad924-e6dc-4718-b7be-648fd8228a32",
+        "type": "latest",
+        "typeFullFqn": "system.cards.entities_table",
+        "config": {
+          "title": "Active Sites & Live Water Quality",
+          "showTitle": true,
+          "configMode": "advanced",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+              "dataKeys": [
+                {
+                  "name": "name",
+                  "type": "entityField",
+                  "label": "Node Name",
+                  "color": "#2196f3",
+                  "settings": {
+                    "columnWidth": "200px"
+                  }
+                },
+                {
+                  "name": "lastActivityTime",
+                  "type": "attribute",
+                  "label": "Last Activity Time",
+                  "color": "#4caf50",
+                  "settings": {
+                    "useCellContentFunction": true,
+                    "cellContentFunction": "if (!value) return '—'; const m = Math.round((Date.now() - value) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago';",
+                    "columnWidth": "180px"
+                  }
+                },
+                {
+                  "name": "active",
+                  "type": "attribute",
+                  "label": "Status",
+                  "color": "#f44336",
+                  "settings": {
+                    "useCellContentFunction": true,
+                    "cellContentFunction": "const on = value === true || value === 'true'; const c = on ? '#2E7D32' : '#D12730'; return '<span style=\"padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; color: ' + c + '; background: color-mix(in srgb, ' + c + ' 14%, transparent);\">' + (on ? 'Active' : 'Inactive') + '</span>';",
+                    "columnWidth": "140px"
+                  }
+                },
+                {
+                  "name": "turbidity_ntu",
+                  "type": "timeseries",
+                  "label": "Turbidity",
+                  "color": "#1d4ed8",
+                  "units": "NTU",
+                  "decimals": 1,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "130px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' NTU</span>';\r\nconst c = v > 200 ? '#D12730' : v > 50 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' NTU</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "ph",
+                  "type": "timeseries",
+                  "label": "pH",
+                  "color": "#059669",
+                  "decimals": 2,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "100px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(2) + '</span>';\r\nconst c = (v < 6.5 || v > 8.5) ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(2) + '</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "units": null,
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "tds_ppm",
+                  "type": "timeseries",
+                  "label": "TDS",
+                  "color": "#d97706",
+                  "units": "ppm",
+                  "decimals": 0,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "115px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + Math.round(v) + ' ppm</span>';\r\nconst c = v > 500 ? '#D12730' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + Math.round(v) + ' ppm</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "flow_lpm",
+                  "type": "timeseries",
+                  "label": "Flow",
+                  "color": "#7c3aed",
+                  "units": "L/m",
+                  "decimals": 1,
+                  "settings": {
+                    "customTitle": "",
+                    "columnWidth": "110px",
+                    "useCellStyleFunction": false,
+                    "cellStyleFunction": "",
+                    "useCellContentFunction": true,
+                    "useCellContentFunctionOnExport": true,
+                    "cellContentFunction": "if (value === undefined || value === null) return '—';\r\nconst v = Number(value);\r\nconst st = entity ? (entity['Status'] !== undefined ? entity['Status'] : entity.active) : true;\r\nconst off = st === false || st === 'false' || String(st).indexOf('Inactive') !== -1;\r\nif (off) return '<span style=\"padding:3px 8px;border-radius:6px;font-weight:500;color:#64748b;background:#f1f5f9;\">' + v.toFixed(1) + ' L/m</span>';\r\nconst c = v <= 0 ? '#D97706' : '#2E7D32';\r\nreturn '<span style=\"padding:3px 8px;border-radius:6px;font-weight:600;color:' + c + ';background:color-mix(in srgb,' + c + ' 14%,transparent);\">' + v.toFixed(1) + ' L/m</span>';",
+                    "defaultColumnVisibility": "visible",
+                    "columnSelectionToDisplay": "enabled",
+                    "columnExportOption": "onlyVisible",
+                    "disableSorting": false
+                  },
+                  "aggregationType": "NONE",
+                  "funcBody": null,
+                  "usePostProcessing": null,
+                  "postFuncBody": null
+                },
+                {
+                  "name": "rssi",
+                  "type": "timeseries",
+                  "label": "RSSI",
+                  "color": "#ffc107",
+                  "settings": {
+                    "columnWidth": "120px",
+                    "tbAiAlign": "right"
+                  },
+                  "units": "dBm",
+                  "decimals": 0
+                },
+                {
+                  "name": "buffer_depth",
+                  "type": "timeseries",
+                  "label": "Buffer Depth",
+                  "color": "#9c27b0",
+                  "settings": {
+                    "columnWidth": "140px",
+                    "tbAiAlign": "right"
+                  },
+                  "decimals": 0
+                }
+              ],
+              "alarmFilterConfig": {
+                "statusList": [
+                  "ACTIVE"
+                ]
+              },
+              "filterId": "f2000002-0000-4000-8000-000000000002"
+            }
+          ],
+          "enableFullscreen": false,
+          "settings": {
+            "enableSearch": true,
+            "displayPagination": true,
+            "defaultPageSize": 10,
+            "displayEntityName": false,
+            "displayEntityLabel": false,
+            "displayEntityType": false,
+            "defaultSortOrder": "Node Name"
+          },
+          "actions": {
+            "rowClick": [
+              {
+                "id": "0e66b871-fee5-457a-bf87-fcfa9f1fde7e",
+                "name": "Open details",
+                "icon": "open_in_new",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "node_detail",
+                "setEntityId": true
+              }
+            ]
+          },
+          "widgetCss": "/* tb-ai-align:start */\n.mat-mdc-cell.mat-column-def3 { text-align: right; }\n.mat-mdc-header-cell.mat-column-def3 .mat-sort-header-container { flex-direction: row-reverse; }\n.mat-mdc-cell.mat-column-def4 { text-align: right; }\n.mat-mdc-header-cell.mat-column-def4 .mat-sort-header-container { flex-direction: row-reverse; }\n/* tb-ai-align:end */",
+          "enableDataExport": true
+        },
+        "sizeX": 24,
+        "sizeY": 8
+      },
+      "a1b2c3d4-0001-4000-8000-000000000001": {
+        "id": "a1b2c3d4-0001-4000-8000-000000000001",
+        "typeFullFqn": "system.cards.html_value_card",
+        "type": "latest",
+        "sizeX": 6,
+        "sizeY": 1,
+        "config": {
+          "datasources": [
+            {
+              "type": "entityCount",
+              "name": "Active Sites",
+              "entityAliasId": "dc40fd42-45d0-4ca9-9104-2b196b8947e4",
+              "filterId": "f2000002-0000-4000-8000-000000000002",
+              "dataKeys": [
+                {
+                  "name": "count",
+                  "type": "count",
+                  "label": "cnt",
+                  "color": "#10B981",
+                  "decimals": 0,
+                  "settings": {},
+                  "postFuncBody": "return (value === undefined || value === null) ? 0 : Math.round(Number(value));",
+                  "usePostProcessing": true
+                }
+              ]
+            }
+          ],
+          "decimals": 0,
+          "showTitle": false,
+          "backgroundColor": "#ffffff",
+          "color": "rgba(0, 0, 0, 0.87)",
+          "padding": "0px",
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "settings": {
+            "cardHtml": "<div id=\"kpiClick\" (click)=\"ctx.actionsApi.elementClick($event)\" class=\"kpi-btn kpi-active\"><span class=\"kpi-lbl\">Active Sites</span><span class=\"kpi-num\">${cnt}</span></div>",
+            "cardCss": ".kpi-btn { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; width:100%; height:100%; box-sizing:border-box; cursor:pointer; border-left:4px solid #2563eb; border-radius:8px; transition:background 0.15s ease; }\n.kpi-btn:hover { background:#f8fafc; }\n.kpi-lbl { font-size:13px; font-weight:700; color:#334155; text-transform:uppercase; letter-spacing:0.4px; }\n.kpi-num { font-size:24px; font-weight:800; color:#2563eb; }\n.kpi-btn.kpi-active { border-left-color:#16a34a; }\n.kpi-btn.kpi-active .kpi-num { color:#16a34a; }\n.kpi-btn.kpi-inactive { border-left-color:#f59e0b; }\n.kpi-btn.kpi-inactive .kpi-num { color:#d97706; }\n.kpi-btn.kpi-alarm { border-left-color:#ef4444; }\n.kpi-btn.kpi-alarm .kpi-num { color:#dc2626; }\n"
+          },
+          "title": "Active Sites",
+          "dropShadow": false,
+          "enableFullscreen": false,
+          "enableDataExport": false,
+          "titleStyle": {
+            "fontSize": "16px",
+            "fontWeight": 400
+          },
+          "showLegend": false,
+          "actions": {
+            "elementClick": [
+              {
+                "name": "kpiClick",
+                "icon": "map",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "active_sites",
+                "setEntityId": false,
+                "stateEntityParamName": null,
+                "openInSeparateDialog": false,
+                "openInPopover": false,
+                "id": "e09af218-a0e7-537a-82ec-d13fee684b8f"
+              }
+            ],
+            "cardClick": [
+              {
+                "name": "Active Sites",
+                "icon": "map",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "active_sites",
+                "setEntityId": false,
+                "stateEntityParamName": null,
+                "openInSeparateDialog": false,
+                "openInPopover": false,
+                "id": "a87954c1-6174-5889-8874-6483394ecc11"
+              }
+            ]
+          }
+        },
+        "row": 0,
+        "col": 0
+      },
+      "49f52c42-4091-47d3-add9-e3462a135d01": {
+        "id": "49f52c42-4091-47d3-add9-e3462a135d01",
+        "type": "alarm",
+        "typeFullFqn": "system.alarm_widgets.alarms_table",
+        "config": {
+          "title": "Node Alarms",
+          "showTitle": true,
+          "configMode": "basic",
+          "dropShadow": false,
+          "borderRadius": "8px",
+          "widgetStyle": {
+            "box-shadow": "0px 2px 4px 0px #00000024;"
+          },
+          "titleFont": {
+            "size": 21,
+            "sizeUnit": "px",
+            "weight": "500",
+            "lineHeight": "22px"
+          },
+          "alarmSource": {
+            "type": "entity",
+            "entityAliasId": "865d2950-9385-40c0-8397-9b934bf92ccc",
+            "dataKeys": [
+              {
+                "name": "severity",
+                "type": "alarm",
+                "label": "Severity",
+                "color": "#2196f3",
+                "settings": {}
+              },
+              {
+                "name": "type",
+                "type": "alarm",
+                "label": "Alarm Type",
+                "color": "#4caf50",
+                "settings": {}
+              },
+              {
+                "name": "originator",
+                "type": "alarm",
+                "label": "Originator",
+                "color": "#f44336",
+                "settings": {}
+              },
+              {
+                "name": "status",
+                "type": "alarm",
+                "label": "Status",
+                "color": "#ffc107",
+                "settings": {}
+              },
+              {
+                "name": "createdTime",
+                "type": "alarm",
+                "label": "Created Time",
+                "color": "#9c27b0",
+                "settings": {}
+              },
+              {
+                "name": "endTime",
+                "type": "alarm",
+                "label": "Duration",
+                "color": "#00bcd4",
+                "settings": {
+                  "useCellContentFunction": true,
+                  "cellContentFunction": "var end = (alarm && (alarm.clearTs || (alarm.status && alarm.status.indexOf('CLEARED') >= 0 ? alarm.endTs : 0))) || Date.now(); var start = (alarm && (alarm.startTs || alarm.createdTime)) || value; var diff = Math.max(0, end - start); var m = Math.floor(diff / 60000); if (m < 60) return m + ' min'; var h = Math.floor(m / 60); return h + ' h ' + (m % 60) + ' min';"
+                }
+              }
+            ]
+          },
+          "alarmFilterConfig": {
+            "statusList": [
+              "ACTIVE",
+              "CLEARED"
+            ],
+            "searchPropagatedAlarms": true,
+            "assignedToCurrentUser": false,
+            "assigneeId": null
+          },
+          "alarmsPollingInterval": 5,
+          "useDashboardTimewindow": false,
+          "timewindow": {
+            "selectedTab": 0,
+            "realtime": {
+              "interval": 1800000,
+              "timewindowMs": 604800000,
+              "advancedParams": {
+                "lastAggIntervalsConfig": {
+                  "3600000": {
+                    "defaultAggInterval": 10000
+                  },
+                  "21600000": {
+                    "defaultAggInterval": 60000
+                  },
+                  "86400000": {
+                    "defaultAggInterval": 300000
+                  },
+                  "604800000": {
+                    "defaultAggInterval": 1800000
+                  },
+                  "2592000000": {
+                    "defaultAggInterval": 7200000
+                  }
+                }
+              },
+              "realtimeType": 0
+            },
+            "aggregation": {
+              "type": "NONE",
+              "limit": 25000
+            }
+          },
+          "settings": {
+            "alarmsTitle": null,
+            "displayActivity": null,
+            "displayDetails": null,
+            "allowAssign": null,
+            "allowAcknowledgment": null,
+            "allowClear": null,
+            "enableSearch": true,
+            "enableFilter": true,
+            "enableSelectColumnDisplay": true
+          },
+          "actions": {
+            "rowClick": [
+              {
+                "id": "344a3af4-646f-4c7e-aa59-4ccbddbc2d51",
+                "name": "Open originator",
+                "icon": "open_in_new",
+                "type": "openDashboardState",
+                "targetDashboardStateId": "node_detail",
+                "setEntityId": true
+              }
+            ]
+          },
+          "displayTimewindow": true,
+          "enableDataExport": true,
+          "tbAiTimeRanges": [
+            "3600000",
+            "21600000",
+            "86400000",
+            "604800000",
+            "2592000000"
+          ],
+          "timewindowStyle": {
+            "showIcon": true,
+            "icon": "date_range",
+            "iconSize": "16px",
+            "iconPosition": "left",
+            "displayTypePrefix": false
+          },
+          "datasources": [],
+          "titleColor": null,
+          "showTitleIcon": null,
+          "titleIcon": null,
+          "iconColor": null,
+          "enableFullscreen": true,
+          "color": null,
+          "backgroundColor": null
+        },
+        "sizeX": 12,
+        "sizeY": 10
       }
     },
     "states": {
@@ -1027,22 +2334,46 @@
         "layouts": {
           "main": {
             "widgets": {
+              "b96ed9f7-be5f-29c2-d719-45a830a777ed": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 0
+              },
+              "a1b2c3d4-0001-4000-8000-000000000001": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 6
+              },
+              "5a1d60c4-f6fa-30a0-8a5d-df9cb99783d0": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 12
+              },
+              "b9505e1d-bada-a320-c88a-6752b56d873a": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 18
+              },
               "b16bdcb9-7dca-43c1-b483-662c61131cef": {
                 "sizeX": 12,
                 "sizeY": 10,
-                "row": 0,
+                "row": 1,
                 "col": 0
               },
               "49f52c42-4091-47d3-add9-e3462a135df4": {
                 "sizeX": 12,
                 "sizeY": 10,
-                "row": 0,
+                "row": 1,
                 "col": 12
               },
               "7ccad924-e6dc-4718-b7be-648fd8228a30": {
                 "sizeX": 24,
                 "sizeY": 8,
-                "row": 10,
+                "row": 11,
                 "col": 0
               }
             },
@@ -1066,13 +2397,13 @@
             "widgets": {
               "3c4e1fbf-f8ee-4d2f-9840-f28ae82e2992": {
                 "sizeX": 12,
-                "sizeY": 10,
+                "sizeY": 8,
                 "row": 7,
                 "col": 0
               },
               "17873a22-9680-4825-a2f9-25a148fc277c": {
                 "sizeX": 12,
-                "sizeY": 10,
+                "sizeY": 8,
                 "row": 7,
                 "col": 12
               },
@@ -1095,9 +2426,21 @@
                 "col": 16
               },
               "29d53a2b-032d-bed2-ab52-4ae7ac26331a": {
-                "sizeX": 24,
+                "sizeX": 18,
                 "sizeY": 1,
                 "row": 0,
+                "col": 0
+              },
+              "7e4a9c10-1b2c-4d3e-8f5a-6b7c8d9e0f12": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 18
+              },
+              "49f52c42-4091-47d3-add9-e3462a135d01": {
+                "sizeX": 24,
+                "sizeY": 7,
+                "row": 15,
                 "col": 0
               }
             },
@@ -1108,7 +2451,129 @@
               "margin": 10,
               "outerMargin": true,
               "backgroundSizeMode": "100%",
-              "autoFillHeight": true
+              "autoFillHeight": false
+            }
+          }
+        }
+      },
+      "inactive_sites": {
+        "name": "Inactive Sites",
+        "root": false,
+        "layouts": {
+          "main": {
+            "widgets": {
+              "b96ed9f7-be5f-29c2-d719-45a830a777ed": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 0
+              },
+              "a1b2c3d4-0001-4000-8000-000000000001": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 6
+              },
+              "5a1d60c4-f6fa-30a0-8a5d-df9cb99783d0": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 12
+              },
+              "b9505e1d-bada-a320-c88a-6752b56d873a": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 18
+              },
+              "b16bdcb9-7dca-43c1-b483-662c61131ce1": {
+                "sizeX": 12,
+                "sizeY": 10,
+                "row": 1,
+                "col": 0
+              },
+              "49f52c42-4091-47d3-add9-e3462a135df4": {
+                "sizeX": 12,
+                "sizeY": 10,
+                "row": 1,
+                "col": 12
+              },
+              "7ccad924-e6dc-4718-b7be-648fd8228a31": {
+                "sizeX": 24,
+                "sizeY": 8,
+                "row": 11,
+                "col": 0
+              }
+            },
+            "gridSettings": {
+              "layoutType": "default",
+              "backgroundColor": "#eeeeee",
+              "columns": 24,
+              "margin": 10,
+              "outerMargin": true,
+              "backgroundSizeMode": "100%",
+              "autoFillHeight": false
+            }
+          }
+        }
+      },
+      "active_sites": {
+        "name": "Active Sites",
+        "root": false,
+        "layouts": {
+          "main": {
+            "widgets": {
+              "b96ed9f7-be5f-29c2-d719-45a830a777ed": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 0
+              },
+              "a1b2c3d4-0001-4000-8000-000000000001": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 6
+              },
+              "5a1d60c4-f6fa-30a0-8a5d-df9cb99783d0": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 12
+              },
+              "b9505e1d-bada-a320-c88a-6752b56d873a": {
+                "sizeX": 6,
+                "sizeY": 1,
+                "row": 0,
+                "col": 18
+              },
+              "b16bdcb9-7dca-43c1-b483-662c61131ce2": {
+                "sizeX": 12,
+                "sizeY": 10,
+                "row": 1,
+                "col": 0
+              },
+              "49f52c42-4091-47d3-add9-e3462a135df4": {
+                "sizeX": 12,
+                "sizeY": 10,
+                "row": 1,
+                "col": 12
+              },
+              "7ccad924-e6dc-4718-b7be-648fd8228a32": {
+                "sizeX": 24,
+                "sizeY": 8,
+                "row": 11,
+                "col": 0
+              }
+            },
+            "gridSettings": {
+              "layoutType": "default",
+              "backgroundColor": "#eeeeee",
+              "columns": 24,
+              "margin": 10,
+              "outerMargin": true,
+              "backgroundSizeMode": "100%",
+              "autoFillHeight": false
             }
           }
         }

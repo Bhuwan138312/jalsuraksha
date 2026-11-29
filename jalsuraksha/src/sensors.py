@@ -147,10 +147,12 @@ class VirtualEdgeNodeSimulator:
         self._sensor_overrides[key] = value
 
     def clear_manual_controls(self) -> None:
-        """Remove all manual offsets and overrides, returning to natural physics."""
+        """Remove all manual offsets, overrides, intrusions, and flow cuts, returning to baseline physics."""
         self._sensor_offsets.clear()
         self._sensor_overrides.clear()
         self._manual_wave.clear()
+        self._intrusions.clear()
+        self._interruptions.clear()
 
     def trigger_intrusion(
         self,

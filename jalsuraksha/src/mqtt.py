@@ -10,6 +10,7 @@ from __future__ import annotations
 from enum import Enum
 import json
 import logging
+import random
 import ssl
 import threading
 import time
@@ -130,6 +131,10 @@ class ThingsBoardMQTTTransport:
             return
 
         self._connected_event.clear()
+        # Stop paho's own background retry loop so OUR backoff/state machine is the
+        # only thing that decides when to reconnect (loop_stop() is safe here: when
+        # called from the network thread it only sets the terminate flag).
+        client.loop_stop()
         if self._is_auth_reason(reason_code):
             self.auth_error_reason = str(reason_code)
             self._transition(LinkState.AUTH_FAILED, f"reason={reason_code}")
@@ -156,6 +161,9 @@ class ThingsBoardMQTTTransport:
         properties: Any = None,
     ) -> None:
         self._connected_event.clear()
+        # paho's loop_start() thread would otherwise reconnect on its own after a real
+        # network drop, bypassing the logged exponential backoff below.
+        client.loop_stop()
         if self._closing:
             self._transition(LinkState.DISCONNECTED, "shutdown")
         elif self.simulated_outage:
@@ -170,7 +178,9 @@ class ThingsBoardMQTTTransport:
             )
 
     def _schedule_backoff(self) -> None:
-        delay = self._current_backoff_s
+        # +/-20 % jitter so a fleet of nodes does not reconnect in lock-step when a
+        # cell tower comes back (thundering-herd avoidance).
+        delay = self._current_backoff_s * random.uniform(0.8, 1.2)
         self._next_attempt_monotonic = time.monotonic() + delay
         self._current_backoff_s = min(self.max_backoff_s, self._current_backoff_s * 2.0)
         self._transition(LinkState.BACKOFF_WAIT, f"wait={delay:.1f}s")
@@ -250,6 +260,10 @@ class ThingsBoardMQTTTransport:
             return 0
 
         flushed_total = 0
+        # A flush of more than one pending row is a replay after an outage: log every
+        # batch at INFO. A single live reading is routine and logged at DEBUG only.
+        replay = buffer.get_pending_count(self.node_id) > 1
+        t_start = time.monotonic()
         while self.is_connected():
             batch = buffer.fetch_pending_batch(self.node_id, batch_size=batch_size)
             if not batch:
@@ -269,13 +283,22 @@ class ThingsBoardMQTTTransport:
             row_ids = [r.row_id for r in batch]
             buffer.mark_synced(row_ids)
             flushed_total += len(batch)
-            logger.info(
-                "[FLUSH] node=%s replayed=%d rows (remaining=%d)",
+            logger.log(
+                logging.INFO if replay else logging.DEBUG,
+                "[FLUSH] node=%s replayed=%d rows ts=%d..%d (remaining=%d)",
                 self.node_id,
                 len(batch),
+                batch[0].ts_ms,
+                batch[-1].ts_ms,
                 buffer.get_pending_count(self.node_id),
             )
 
+        if replay and flushed_total > 0 and self.is_connected():
+            dur = time.monotonic() - t_start
+            logger.info(
+                "[REPLAY COMPLETE] node=%s rows=%d in %.2fs (%.1f msg/s, batch=%d), buffer empty",
+                self.node_id, flushed_total, dur, flushed_total / dur if dur > 0 else 0.0, batch_size,
+            )
         if flushed_total > 0 and self.is_connected():
             self._transition(LinkState.ONLINE, f"buffer drained ({flushed_total} synced)")
         return flushed_total

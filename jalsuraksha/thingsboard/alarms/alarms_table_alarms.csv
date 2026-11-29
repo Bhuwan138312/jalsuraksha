@@ -1,0 +1,5 @@
+Severity;Alarm Type;Originator;Status;Created Time;Duration
+Major;Supply Interruption;Bidur-Node-01-Reservoir;Active Unacknowledged;2026-11-27 15:45:33;2 min
+Critical;Node Inactive;Bidur-Node-02-TankerPoint;Active Unacknowledged;2026-11-27 15:35:03;13 min
+Critical;Node Inactive;Bidur-Node-03-Tubewell;Active Unacknowledged;2026-11-27 15:35:03;13 min
+Critical;Node Inactive;Bidur-Node-04-TapStand;Active Unacknowledged;2026-11-27 15:34:53;13 min

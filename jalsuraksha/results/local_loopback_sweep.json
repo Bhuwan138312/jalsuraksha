@@ -1,0 +1,92 @@
+[
+ {
+  "batch_size": 1,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.078,
+  "throughput_msg_s": 1329.03,
+  "throughput_std": 290.65,
+  "recovery_std": 0.02,
+  "runs_ok": 3,
+  "runs_total": 3
+ },
+ {
+  "batch_size": 2,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.037,
+  "throughput_msg_s": 2677.05,
+  "throughput_std": 174.18,
+  "recovery_std": 0.002,
+  "runs_ok": 3,
+  "runs_total": 3
+ },
+ {
+  "batch_size": 4,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.019,
+  "throughput_msg_s": 5185.68,
+  "throughput_std": 238.36,
+  "recovery_std": 0.001,
+  "runs_ok": 3,
+  "runs_total": 3
+ },
+ {
+  "batch_size": 5,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.019,
+  "throughput_msg_s": 5436.51,
+  "throughput_std": 874.81,
+  "recovery_std": 0.003,
+  "runs_ok": 3,
+  "runs_total": 3
+ },
+ {
+  "batch_size": 8,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.015,
+  "throughput_msg_s": 6894.4,
+  "throughput_std": 1178.41,
+  "recovery_std": 0.002,
+  "runs_ok": 3,
+  "runs_total": 3
+ },
+ {
+  "batch_size": 10,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.012,
+  "throughput_msg_s": 8731.97,
+  "throughput_std": 2014.29,
+  "recovery_std": 0.002,
+  "runs_ok": 3,
+  "runs_total": 3
+ },
+ {
+  "batch_size": 15,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.007,
+  "throughput_msg_s": 15259.03,
+  "throughput_std": 363.14,
+  "recovery_std": 0.0,
+  "runs_ok": 3,
+  "runs_total": 3
+ },
+ {
+  "batch_size": 25,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.005,
+  "throughput_msg_s": 20948.57,
+  "throughput_std": 2490.19,
+  "recovery_std": 0.001,
+  "runs_ok": 3,
+  "runs_total": 3
+ },
+ {
+  "batch_size": 50,
+  "buffer_depth": 100,
+  "recovery_time_s": 0.004,
+  "throughput_msg_s": 27410.14,
+  "throughput_std": 5217.39,
+  "recovery_std": 0.001,
+  "runs_ok": 3,
+  "runs_total": 3
+ }
+]

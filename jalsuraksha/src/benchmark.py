@@ -62,8 +62,12 @@ class LatencyStats:
 class BatchSweepPoint:
     batch_size: int
     buffer_depth: int
-    recovery_time_s: float
-    throughput_msg_s: float
+    recovery_time_s: float          # mean over successful repetitions
+    throughput_msg_s: float         # mean over successful repetitions
+    throughput_std: float = 0.0
+    recovery_std: float = 0.0
+    runs_ok: int = 0
+    runs_total: int = 0
 
 
 class ThingsBoardRestClient:
@@ -193,13 +197,19 @@ def run_latency_and_outage_experiment(
                 })
                 time.sleep(0.05)
 
-            # Phase 3: Reconnect and measure recovery time & throughput
+            # Phase 3: Reconnect and measure recovery time & throughput (retry after backoff until empty)
             logger.info("Phase 3: Restoring link and flushing %d buffered rows (batch_size=%d)...", outage_count, batch_size)
             transport.set_simulated_outage(False)
             t_reconnect_start = time.perf_counter()
-            if not transport.ensure_connected(wait_timeout_s=10.0):
-                raise RuntimeError("Reconnect failed during outage recovery benchmark")
-            flushed_outage = transport.flush_buffer(buf, batch_size=batch_size)
+            flushed_outage = 0
+            deadline = time.monotonic() + 90.0
+            while buf.get_pending_count(node.node_id) > 0 and time.monotonic() < deadline:
+                if not transport.ensure_connected(wait_timeout_s=10.0):
+                    time.sleep(0.5)
+                    continue
+                flushed_outage += transport.flush_buffer(buf, batch_size=batch_size)
+            if buf.get_pending_count(node.node_id) > 0 and not transport.is_connected():
+                logger.warning("Phase 3 ended with %d rows still pending after 90s timeout", buf.get_pending_count(node.node_id))
             recovery_s = time.perf_counter() - t_reconnect_start
 
             run_end_ms = int(time.time() * 1000) + 5000
@@ -223,6 +233,7 @@ def run_latency_and_outage_experiment(
                 "recovery_time_s": round(recovery_s, 3),
                 "flush_throughput_msg_s": round(flushed_outage / recovery_s, 2) if recovery_s > 0 else 0.0,
                 "generated_ts_sample": generated_ts,
+                "live_ts": generated_ts[:live_count],
                 "trace_rows": trace_rows,
             }
         finally:
@@ -235,49 +246,66 @@ def run_batch_size_sweep(
     node: NodeConfig,
     batch_sizes: List[int],
     buffer_depth: int = 100,
+    repeats: int = 3,
 ) -> List[BatchSweepPoint]:
-    """Empirically measure flush throughput & recovery time across batch sizes."""
+    """Empirically measure flush throughput & recovery time across batch sizes.
+
+    Each batch size is repeated ``repeats`` times on a fresh buffer of
+    ``buffer_depth`` rows; mean and standard deviation are reported so a single
+    noisy run (cloud rate limiting, Wi-Fi jitter) cannot decide the optimum.
+    A run that does not drain the whole buffer counts as failed.
+    """
     points: List[BatchSweepPoint] = []
     for bsz in batch_sizes:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            buf = StoreAndForwardBuffer(Path(tmpdir) / f"sweep_{bsz}.db", max_rows_per_node=5000)
-            sim = VirtualEdgeNodeSimulator(node, seed=99)
-            transport = ThingsBoardMQTTTransport(
-                node_id=node.node_id,
-                node_name=node.name,
-                host=settings.tb_host,
-                port=settings.tb_mqtt_port,
-                access_token=node.access_token,
-                use_tls=settings.tb_use_tls,
-                ca_certs=settings.tb_ca_certs,
-            )
-            try:
-                base_ms = int(time.time() * 1000) - buffer_depth * 2000
-                for k in range(buffer_depth):
-                    sample = sim.step(dt_s=2.0, ts_ms=base_ms + k * 2000, rssi_dbm=-120, buffer_depth=k + 1)
-                    buf.enqueue(sample)
-
-                if not transport.ensure_connected(wait_timeout_s=10.0):
-                    raise RuntimeError(f"Connect failed during batch sweep bsz={bsz}")
-
-                t0 = time.perf_counter()
-                flushed = transport.flush_buffer(buf, batch_size=bsz)
-                elapsed = time.perf_counter() - t0
-                throughput = flushed / elapsed if elapsed > 0 else 0.0
-                logger.info(
-                    "Batch sweep batch_size=%3d | flushed=%d | recovery=%.3fs | throughput=%.2f msg/s",
-                    bsz, flushed, elapsed, throughput,
+        tputs: List[float] = []
+        recs: List[float] = []
+        for rep in range(repeats):
+            with tempfile.TemporaryDirectory() as tmpdir:
+                buf = StoreAndForwardBuffer(Path(tmpdir) / f"sweep_{bsz}_{rep}.db", max_rows_per_node=5000)
+                sim = VirtualEdgeNodeSimulator(node, seed=99 + rep)
+                transport = ThingsBoardMQTTTransport(
+                    node_id=node.node_id,
+                    node_name=node.name,
+                    host=settings.tb_host,
+                    port=settings.tb_mqtt_port,
+                    access_token=node.access_token,
+                    use_tls=settings.tb_use_tls,
+                    ca_certs=settings.tb_ca_certs,
                 )
-                points.append(BatchSweepPoint(
-                    batch_size=bsz,
-                    buffer_depth=buffer_depth,
-                    recovery_time_s=round(elapsed, 3),
-                    throughput_msg_s=round(throughput, 2),
-                ))
-            finally:
-                transport.close()
-                buf.close()
-        time.sleep(2.0)  # Cool down between sweep runs so ThingsBoard rate windows reset
+                try:
+                    base_ms = int(time.time() * 1000) - buffer_depth * 2000
+                    for k in range(buffer_depth):
+                        sample = sim.step(dt_s=2.0, ts_ms=base_ms + k * 2000, rssi_dbm=-120, buffer_depth=k + 1)
+                        buf.enqueue(sample)
+                    if not transport.ensure_connected(wait_timeout_s=10.0):
+                        logger.warning("Batch sweep B=%d rep %d: connect failed", bsz, rep + 1)
+                        continue
+                    t0 = time.perf_counter()
+                    flushed = transport.flush_buffer(buf, batch_size=bsz)
+                    elapsed = time.perf_counter() - t0
+                    ok = flushed == buffer_depth
+                    logger.info(
+                        "Batch sweep B=%3d rep %d/%d | flushed=%d/%d | recovery=%.3fs | throughput=%.2f msg/s%s",
+                        bsz, rep + 1, repeats, flushed, buffer_depth, elapsed,
+                        flushed / elapsed if elapsed > 0 else 0.0, "" if ok else "  (INCOMPLETE - counted as failed)",
+                    )
+                    if ok and elapsed > 0:
+                        tputs.append(flushed / elapsed)
+                        recs.append(elapsed)
+                finally:
+                    transport.close()
+                    buf.close()
+            time.sleep(10.0)  # let ThingsBoard rate-limit windows reset between runs
+        points.append(BatchSweepPoint(
+            batch_size=bsz,
+            buffer_depth=buffer_depth,
+            recovery_time_s=round(statistics.mean(recs), 3) if recs else 0.0,
+            throughput_msg_s=round(statistics.mean(tputs), 2) if tputs else 0.0,
+            throughput_std=round(statistics.stdev(tputs), 2) if len(tputs) > 1 else 0.0,
+            recovery_std=round(statistics.stdev(recs), 3) if len(recs) > 1 else 0.0,
+            runs_ok=len(tputs),
+            runs_total=repeats,
+        ))
     return points
 
 
@@ -411,7 +439,9 @@ def generate_figures(summary: Dict[str, Any], out_dir: Path) -> List[Path]:
 
         fig, ax1 = plt.subplots(figsize=(6.8, 3.8))
         x = np.arange(len(bsizes))
-        bars = ax1.bar(x, tputs, width=0.55, color="#2563eb", alpha=0.85, label="Flush Throughput (msg/s)")
+        t_err = [p.get("throughput_std", 0.0) for p in sweep]
+        bars = ax1.bar(x, tputs, width=0.55, yerr=t_err, capsize=3, color="#2563eb", alpha=0.85,
+                       label="Flush Throughput (msg/s)")
         ax1.set_xticks(x)
         ax1.set_xticklabels(bsizes)
         ax1.set_xlabel("MQTT Replay Batch Size (records/message)")
@@ -420,7 +450,8 @@ def generate_figures(summary: Dict[str, Any], out_dir: Path) -> List[Path]:
         ax2.plot(x, recs, color="#dc2626", marker="o", linewidth=2.0, label="Recovery Time (s)")
         ax2.set_ylabel("Recovery Time (s)", color="#dc2626")
         ax2.grid(False)
-        ax1.set_title(f"Empirical Batch Size Optimization (Buffer Depth = {sweep[0]['buffer_depth']} rows)")
+        ax1.set_title(f"Batch Size vs Flush Throughput ({sweep[0]['buffer_depth']} rows, mean of "
+                      f"{sweep[0].get('runs_total', 1)} runs, error bars = 1 SD)")
         for bar, val in zip(bars, tputs):
             ax1.text(bar.get_x() + bar.get_width() / 2, val, f"{val:.1f}", ha="center", va="bottom", fontsize=8)
         fig.tight_layout()
@@ -430,17 +461,20 @@ def generate_figures(summary: Dict[str, Any], out_dir: Path) -> List[Path]:
         paths.append(p2)
 
     # Figure 3: End-to-End MQTT/TLS Latency Distribution
-    lat = summary["main_run"]["latencies_raw_ms"]
+    sv = summary.get("server_verification", {})
+    use_e2e = bool(sv.get("e2e_raw_ms"))
+    lat = sv["e2e_raw_ms"] if use_e2e else summary["main_run"]["latencies_raw_ms"]
     if lat:
         fig, ax = plt.subplots(figsize=(6.8, 3.6))
         ax.hist(lat, bins=20, color="#0d9488", edgecolor="white", alpha=0.88)
-        ls = summary["main_run"]["latency_ms"]
+        ls = sv["e2e_latency_ms"] if use_e2e else summary["main_run"]["latency_ms"]
         ax.axvline(ls["mean_ms"], color="#1d4ed8", linestyle="-", linewidth=1.8, label=f"Mean = {ls['mean_ms']} ms")
         ax.axvline(ls["median_ms"], color="#7c3aed", linestyle="--", linewidth=1.8, label=f"Median = {ls['median_ms']} ms")
         ax.axvline(ls["p95_ms"], color="#dc2626", linestyle=":", linewidth=2.0, label=f"P95 = {ls['p95_ms']} ms")
-        ax.set_xlabel("Publish-to-PUBACK Latency over MQTT/TLS 8883 (ms)")
+        ax.set_xlabel("Generation-to-ThingsBoard-receipt latency (ms)" if use_e2e
+                      else "Publish-to-PUBACK Latency over MQTT/TLS 8883 (ms)")
         ax.set_ylabel("Message Count")
-        ax.set_title(f"End-to-End MQTT/TLS QoS 1 Latency Distribution (n = {ls['sample_count']})")
+        ax.set_title(f"{'End-to-end' if use_e2e else 'QoS 1 PUBACK'} latency distribution (n = {ls['sample_count']})")
         ax.legend(fontsize=8.5)
         fig.tight_layout()
         p3 = out_dir / "latency.png"
@@ -457,6 +491,7 @@ def main() -> int:
     parser.add_argument("--live-count", type=int, default=210, help="Live messages (>=200 required)")
     parser.add_argument("--outage-count", type=int, default=60, help="Outage buffered messages")
     parser.add_argument("--sweep-depth", type=int, default=100, help="Buffer depth for batch size sweep")
+    parser.add_argument("--sweep-repeats", type=int, default=3, help="Repetitions per batch size")
     parser.add_argument("--alarm-events", type=int, default=12, help="Alarm events to measure (>=10 required)")
     parser.add_argument("--trigger-alarms", type=int, default=0, help="Trigger N breach/clear cycles on node-2 and log breach timestamps")
     args = parser.parse_args()
@@ -516,9 +551,10 @@ def main() -> int:
         raise RuntimeError(f"Missing valid token for {node.token_env_var} in .env")
 
     main_run = run_latency_and_outage_experiment(
-        settings, node, live_count=args.live_count, outage_count=args.outage_count, batch_size=5
+        settings, node, live_count=args.live_count, outage_count=args.outage_count, batch_size=2
     )
-    sweep = run_batch_size_sweep(settings, node, batch_sizes=[1, 2, 4, 5, 8, 10, 15], buffer_depth=args.sweep_depth)
+    sweep = run_batch_size_sweep(settings, node, batch_sizes=[1, 2, 4, 5, 8, 10, 15],
+                                 buffer_depth=args.sweep_depth, repeats=args.sweep_repeats)
 
     # Optional REST API verification when TB_USERNAME + TB_PASSWORD exist in .env
     tb_user = os.environ.get("TB_USERNAME", "").strip()
@@ -533,8 +569,12 @@ def main() -> int:
             rest.login()
             device_id = rest.get_device_id(node.name)
             time.sleep(2.0)  # allow async persistence to settle
-            ts_data = rest.get_timeseries(device_id, "turbidity_ntu", main_run["run_start_ms"], main_run["run_end_ms"], limit=1000)
+            ts_data = rest.get_timeseries(device_id, "turbidity_ntu,rx_ts", main_run["run_start_ms"], main_run["run_end_ms"], limit=5000)
             server_points = ts_data.get("turbidity_ntu", [])
+            # True end-to-end latency: rx_ts is written by the "Add rx_ts" script node in the
+            # Root Rule Chain (server clock at ingestion) - see README "Server receipt time".
+            rx_map = {int(p["ts"]): float(p["value"]) for p in ts_data.get("rx_ts", [])}
+            e2e_raw = [rx_map[t] - t for t in main_run["live_ts"] if t in rx_map]
             expected_set = set(main_run["generated_ts_sample"])
             present_set = {int(p["ts"]) for p in server_points}
             matched = len(expected_set & present_set)
@@ -545,10 +585,16 @@ def main() -> int:
                 "rows_present_in_thingsboard": matched,
                 "data_loss_count": lost,
                 "data_loss_pct": round(100.0 * lost / len(expected_set), 2) if expected_set else 0.0,
+                "e2e_latency_ms": asdict(compute_latency_stats(e2e_raw)) if e2e_raw else None,
+                "e2e_raw_ms": e2e_raw,
+                "e2e_note": ("generation ts -> ThingsBoard rule-engine receipt (rx_ts)" if e2e_raw else
+                             "rx_ts key not found: add the 'Add rx_ts' script node to the Root Rule Chain"),
             }
             alarm_delay = {"enabled": True, **run_alarm_delay_experiment(settings, node, rest, events_target=args.alarm_events)}
         except urllib.error.HTTPError as exc:
-            logger.warning("REST API login/query failed (HTTP %s). Saving MQTT benchmark results without REST stats.", exc.code)
+            hint = (" -> wrong TB_USERNAME/TB_PASSWORD or TB_HTTP_URL. Accounts created with Google sign-in "
+                    "have no password: set one in ThingsBoard (Profile -> Change password).") if exc.code == 401 else ""
+            logger.warning("REST API login/query failed (HTTP %s)%s Saving MQTT benchmark results without REST stats.", exc.code, hint)
             server_verification = {"enabled": False, "error": f"HTTP {exc.code}"}
             alarm_delay = {"enabled": False, "error": f"HTTP {exc.code}"}
     else:
@@ -564,7 +610,8 @@ def main() -> int:
 
     # Save clean summary without verbose per-tick trace arrays for easy reading
     compact = dict(summary)
-    compact["main_run"] = {k: v for k, v in main_run.items() if k not in {"trace_rows", "latencies_raw_ms", "generated_ts_sample"}}
+    compact["main_run"] = {k: v for k, v in main_run.items() if k not in {"trace_rows", "latencies_raw_ms", "generated_ts_sample", "live_ts"}}
+    compact["server_verification"] = {k: v for k, v in server_verification.items() if k != "e2e_raw_ms"}
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     summary_path = RESULTS_DIR / "summary.json"
     summary_path.write_text(json.dumps(compact, indent=2), encoding="utf-8")

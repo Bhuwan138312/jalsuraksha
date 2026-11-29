@@ -34,7 +34,7 @@ def setup_logging(log_file: Path | None = None) -> None:
     handlers: List[logging.Handler] = [logging.StreamHandler(sys.stdout)]
     if log_file is not None:
         log_file.parent.mkdir(parents=True, exist_ok=True)
-        handlers.append(logging.FileHandler(log_file, encoding="utf-8"))
+        handlers.append(logging.FileHandler(log_file, mode="w", encoding="utf-8"))  # fresh log per run
 
     logging.basicConfig(
         level=logging.INFO,
@@ -155,37 +155,70 @@ def run_smoke_test(settings: Settings, node_numbers: List[int] | None = None) ->
         buffer.close()
 
 
-def run_scripted_demo(settings: Settings, interval_s: float = 2.0, node_numbers: List[int] | None = None) -> int:
+# Repeatable live-demonstration timeline (seconds after start). Every contamination
+# value comes from the physics model - nothing is hard-coded - so the demo shows the
+# genuine coupled response (Task 3, section D: hard-coded triggers are not allowed).
+DEMO_TIMELINE = [
+    (0,   "log",        None,     "Steps 1-2: baseline telemetry from all Bidur nodes"),
+    (60,  "intrude",    "node-1", "Step 3: rainfall-triggered silt/sewage intrusion at the reservoir outlet"),
+    (240, "outage_on",  "all",    "Step 5: cellular backhaul lost on every node (readings keep buffering in SQLite)"),
+    (360, "outage_off", "all",    "Step 6: backhaul restored -> automatic reconnect and batched historical backfill"),
+    (420, "cut",        "node-2", "Supply interruption at the tanker filling point (flow = 0 L/min)"),
+    (510, "restore",    "node-2", "Supply restored at the tanker filling point"),
+    (600, "intrude_small", "node-3", "Minor silt event at the tubewell (Warning only, no Critical)"),
+    (780, "end",        None,     "End of scripted demonstration"),
+]
+
+
+def run_scripted_demo(settings: Settings, interval_s: float = 5.0, node_numbers: List[int] | None = None) -> int:
+    """Run the 13-minute repeatable demo in REAL time (simulation step = wall interval)."""
     buffer, agents = build_agents(settings, node_numbers=node_numbers)
+    timeline = list(DEMO_TIMELINE)
     try:
-        logging.info("=== Starting Scripted Outage & Recovery Demo (interval=%.1fs) ===", interval_s)
-        total_ticks = 22
-        for tick in range(1, total_ticks + 1):
-            if tick == 4:
-                logging.info(">>> [DEMO] Triggering silt/sewage intrusion on Node 1 (Bidur-Node-01-Reservoir) <<<")
-                agents["node-1"].sim.trigger_intrusion(peak_turbidity_delta=460.0, sewage_fraction=0.85, tau_rise_s=60.0, tau_decay_s=600.0)
-            elif tick == 8:
-                logging.info(">>> [DEMO] Simulating cellular backhaul OUTAGE across all nodes <<<")
-                for ag in agents.values():
-                    ag.transport.set_simulated_outage(True)
-            elif tick == 10:
-                logging.info(">>> [DEMO] Supply interruption on Node 2 during outage (flow=0.0 L/min) <<<")
-                agents["node-2"].sim.start_supply_interruption(duration_s=180.0)
-            elif tick == 15:
-                logging.info(">>> [DEMO] Restoring cellular connectivity -> starting batched backfill <<<")
-                for ag in agents.values():
-                    ag.transport.set_simulated_outage(False)
-
+        logging.info("=== Starting Scripted Demo: %d nodes, interval=%.1fs, duration=%ds ===",
+                     len(agents), interval_s, timeline[-1][0])
+        t0 = time.monotonic()
+        while True:
+            elapsed = time.monotonic() - t0
+            while timeline and timeline[0][0] <= elapsed:
+                _, action, target, msg = timeline.pop(0)
+                logging.info(">>> [DEMO t=%03ds] %s <<<", int(elapsed), msg)
+                targets = list(agents) if target == "all" else ([target] if target in agents else [])
+                for nid in targets:
+                    ag = agents[nid]
+                    if action == "intrude":
+                        # tau_rise 90 s -> turbidity passes 50 NTU (Warning) then 200 NTU
+                        # (Critical) visibly; peak ~4 min after onset; washout tau 15 min
+                        ag.sim.trigger_intrusion(peak_turbidity_delta=460.0, sewage_fraction=0.85,
+                                                 tau_rise_s=90.0, tau_decay_s=900.0)
+                    elif action == "intrude_small":
+                        ag.sim.trigger_intrusion(peak_turbidity_delta=90.0, sewage_fraction=0.4,
+                                                 tau_rise_s=60.0, tau_decay_s=300.0)
+                    elif action == "outage_on":
+                        ag.transport.set_simulated_outage(True)
+                    elif action == "outage_off":
+                        ag.transport.set_simulated_outage(False)
+                    elif action == "cut":
+                        ag.sim.start_supply_interruption()
+                    elif action == "restore":
+                        ag.sim.restore_supply()
+                if action == "end":
+                    timeline = None
+                    break
+            if timeline is None:
+                break
             for ag in agents.values():
-                ag.acquire_and_sync(sim_step_s=30.0)
-
-            if tick < total_ticks:
-                time.sleep(interval_s)
+                ag.acquire_and_sync(sim_step_s=interval_s)
+            sleep_left = interval_s - ((time.monotonic() - t0) % interval_s)
+            time.sleep(max(0.05, sleep_left))
 
         logging.info("=== Final Buffer Audit ===")
         for node_id, ag in agents.items():
             st = buffer.get_stats(node_id)
-            logging.info("  %s: pending=%d synced=%d evicted=%d", ag.config.name, st.pending_count, st.total_synced, st.total_evicted)
+            ratio = 100.0 * st.total_synced / st.total_enqueued if st.total_enqueued else 0.0
+            logging.info("  %s: generated=%d synced=%d pending=%d evicted=%d delivery=%.1f%%",
+                         ag.config.name, st.total_enqueued, st.total_synced,
+                         st.pending_count, st.total_evicted, ratio)
         return 0
     finally:
         for agent in agents.values():
@@ -382,7 +415,7 @@ def run_interactive_demo(settings: Settings, interval_s: float = 5.0, node_numbe
                 break
             for nid, ag in agents.items():
                 if nid not in paused_nodes:
-                    ag.acquire_and_sync(sim_step_s=30.0)
+                    ag.acquire_and_sync(sim_step_s=interval_s)
             time.sleep(interval_s)
         return 0
     except KeyboardInterrupt:

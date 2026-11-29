@@ -1,8 +1,8 @@
 {
   "main_run": {
     "node_name": "Bidur-Node-01-Reservoir",
-    "run_start_ms": 1795772961232,
-    "run_end_ms": 1795773070524,
+    "run_start_ms": 1795779138799,
+    "run_end_ms": 1795779241308,
     "total_generated": 270,
     "total_synced": 270,
     "pending_remaining": 0,
@@ -10,64 +10,121 @@
     "delivery_ratio_pct": 100.0,
     "latency_ms": {
       "sample_count": 210,
-      "mean_ms": 170.81,
-      "median_ms": 170.0,
-      "p95_ms": 178.0,
-      "max_ms": 180.0
+      "mean_ms": 165.2,
+      "median_ms": 169.0,
+      "p95_ms": 177.0,
+      "max_ms": 195.0
     },
     "outage_buffer_depth": 60,
     "outage_flushed": 60,
-    "recovery_time_s": 11.789,
-    "flush_throughput_msg_s": 5.09
+    "recovery_time_s": 6.204,
+    "flush_throughput_msg_s": 9.67
   },
   "batch_sweep": [
     {
       "batch_size": 1,
       "buffer_depth": 100,
-      "recovery_time_s": 16.386,
-      "throughput_msg_s": 6.1
+      "recovery_time_s": 18.07,
+      "throughput_msg_s": 5.53,
+      "throughput_std": 0.05,
+      "recovery_std": 0.17,
+      "runs_ok": 3,
+      "runs_total": 3
     },
     {
       "batch_size": 2,
       "buffer_depth": 100,
-      "recovery_time_s": 9.819,
-      "throughput_msg_s": 10.18
+      "recovery_time_s": 8.911,
+      "throughput_msg_s": 11.22,
+      "throughput_std": 0.0,
+      "recovery_std": 0.0,
+      "runs_ok": 1,
+      "runs_total": 3
     },
     {
       "batch_size": 4,
       "buffer_depth": 100,
-      "recovery_time_s": 15.392,
-      "throughput_msg_s": 6.5
+      "recovery_time_s": 0.0,
+      "throughput_msg_s": 0.0,
+      "throughput_std": 0.0,
+      "recovery_std": 0.0,
+      "runs_ok": 0,
+      "runs_total": 3
     },
     {
       "batch_size": 5,
       "buffer_depth": 100,
-      "recovery_time_s": 19.895,
-      "throughput_msg_s": 5.03
+      "recovery_time_s": 0.0,
+      "throughput_msg_s": 0.0,
+      "throughput_std": 0.0,
+      "recovery_std": 0.0,
+      "runs_ok": 0,
+      "runs_total": 3
     },
     {
       "batch_size": 8,
       "buffer_depth": 100,
-      "recovery_time_s": 22.489,
-      "throughput_msg_s": 4.45
+      "recovery_time_s": 0.0,
+      "throughput_msg_s": 0.0,
+      "throughput_std": 0.0,
+      "recovery_std": 0.0,
+      "runs_ok": 0,
+      "runs_total": 3
     },
     {
       "batch_size": 10,
       "buffer_depth": 100,
-      "recovery_time_s": 18.202,
-      "throughput_msg_s": 5.49
+      "recovery_time_s": 0.0,
+      "throughput_msg_s": 0.0,
+      "throughput_std": 0.0,
+      "recovery_std": 0.0,
+      "runs_ok": 0,
+      "runs_total": 3
     },
     {
       "batch_size": 15,
       "buffer_depth": 100,
-      "recovery_time_s": 10.12,
-      "throughput_msg_s": 0.0
+      "recovery_time_s": 0.0,
+      "throughput_msg_s": 0.0,
+      "throughput_std": 0.0,
+      "recovery_std": 0.0,
+      "runs_ok": 0,
+      "runs_total": 3
     }
   ],
   "server_verification": {
-    "enabled": false
+    "enabled": true,
+    "rows_generated": 270,
+    "rows_present_in_thingsboard": 270,
+    "data_loss_count": 0,
+    "data_loss_pct": 0.0,
+    "e2e_latency_ms": {
+      "sample_count": 210,
+      "mean_ms": 5.84,
+      "median_ms": 2.0,
+      "p95_ms": 24.0,
+      "max_ms": 75.0
+    },
+    "e2e_note": "generation ts -> ThingsBoard rule-engine receipt (rx_ts)"
   },
   "alarm_delay": {
-    "enabled": false
+    "enabled": true,
+    "events_measured": 12,
+    "delays_ms": [
+      64.0,
+      38.0,
+      23.0,
+      61.0,
+      38.0,
+      42.0,
+      33.0,
+      28.0,
+      27.0,
+      21.0,
+      32.0,
+      27.0
+    ],
+    "mean_alarm_delay_ms": 36.17,
+    "median_alarm_delay_ms": 32.5
   }
 }
